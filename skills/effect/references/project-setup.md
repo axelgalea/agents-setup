@@ -105,6 +105,7 @@ Pick module settings by who compiles the code:
 | A bundler (Vite, esbuild, Rollup) | `"module": "preserve"`, `"moduleResolution": "bundler"`, `"noEmit": true` | web apps |
 | `tsc` | `"module": "NodeNext"`, and `"type": "module"` in `package.json` | Node and Bun apps, CLIs, libraries |
 
+- With a bundler and `noEmit`, set `"allowImportingTsExtensions": true` if relative imports end in `.ts` or `.tsx`.
 - `NodeNext` requires file extensions in relative imports. Add `"rewriteRelativeImportExtensions": true` to write `.ts` in imports and emit `.js`.
 - Libraries add `"declaration": true` and `"declarationMap": true`. `declarationMap` fails without `declaration` or `composite`.
 - Monorepo packages add `"composite": true` and `"incremental": true`.

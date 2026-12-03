@@ -57,6 +57,7 @@ Keep network calls out of business services and database transactions.
 - `HttpClientRequest.bodyJson(...)` encodes a JSON body as an effect. `schemaBodyJson(schema)` encodes it through a schema.
 - `HttpClient.filterStatusOk` or `HttpClientResponse.filterStatusOk` turns non-2xx responses into failures before decoding.
 - `HttpClientResponse.schemaBodyJson(schema)` decodes the body. `schemaJson(schema)` decodes status, headers, and body. `schemaNoBody(schema)` decodes status and headers.
+- `response.cookies.cookies` is an array in 4.2. Cookies with the same name can coexist if their domain or path differs. Use `Cookies.get(response.cookies, name)` or `Cookies.getValue(response.cookies, name)` for the last cookie set with that name. Use the array when domain or path matters.
 
 ## Retry and rate limits
 
@@ -64,8 +65,18 @@ Keep network calls out of business services and database transactions.
 
 - Pass a `schedule`. The default is `Schedule.forever`, which has no delay, so `retryTransient({ times: 3 })` sends 4 requests back to back unless the server sends `Retry-After`.
 - The default `retryOn: "errors-and-responses"` retries transient status codes with or without `filterStatusOk`, in either order. Keep `filterStatusOk` so the last non-2xx response fails instead of reaching the decoder.
+- To stop retrying when the server asks you to wait beyond your retry budget,
+  add `Schedule.while(HttpClient.retryAfterAtMost(max))` to the schedule.
+  This stops the retry instead of sending it before the requested delay.
 
-`HttpClient.withRateLimiter(...)` paces requests and learns from rate-limit and `Retry-After` headers. It needs a `RateLimiter` plus an initial window, limit, and key. It adds `RateLimiterError` to the error channel and retries `429` with no limit by default. Set `times` to bound those retries, or `0` to turn them off.
+`HttpClient.withRateLimiter(...)` paces requests and learns from rate-limit and
+`Retry-After` headers. It needs a `RateLimiter` plus an initial window, limit,
+and key. It retries `429` without a limit by default. Set `times` to bound
+those retries, or `0` to turn them off.
+In 4.2, use `failsWith: "RateLimiterError"` to keep limiter failures typed as
+`RateLimiterError`, or `failsWith: "HttpClientError"` to wrap them as transport
+errors. Omitting the option returns raw limiter errors at runtime but includes
+both error types in the inferred type.
 
 Use an operation-level `Effect.retry(...)` when retry depends on domain errors, provider payloads, or idempotency rules. See [scheduling.md](scheduling.md).
 

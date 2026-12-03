@@ -183,6 +183,10 @@ const readAttachment = Effect.fn("Attachment.read")(
 
 Use these wrappers for error mapping, local recovery, log annotations, retry, timeout, and cleanup. Keep the generator body on the main workflow. One or two wrappers is enough. Use `Effect.fnUntraced` only for internal helpers that need no span.
 
+If profiling shows call-site stack capture costs too much in a frequently called
+method, use `Effect.fn("Domain.operation", { captureStackTrace: false })` in
+4.2. It keeps the span and the function's definition location.
+
 ## Operation error helpers
 
 When many methods map infrastructure failures into one error with an operation label, share one curried helper and name it after the error.

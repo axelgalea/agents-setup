@@ -142,7 +142,8 @@ const status = useAtomValue(createUserAtom) // AsyncResult of the latest call
 
 ## Invalidate queries after mutations
 
-Tag the query with `Atom.withReactivity`. A `runtime.fn` with matching `reactivityKeys` refreshes it when it completes.
+Tag the query with `Atom.withReactivity`. A successful `runtime.fn` mutation
+with matching `reactivityKeys` refreshes it.
 
 ```ts
 export const usersAtom = runtime
@@ -192,4 +193,4 @@ Hooks use a default registry. Wrap the app in `<RegistryProvider>` for SSR, test
 
 ## Examples
 
-[atom-react-examples.md](atom-react-examples.md) has complete components for every pattern above. They typecheck against `effect@4.1.5` and pass `@effect/tsgo` with the settings in [project-setup.md](project-setup.md).
+[atom-react-examples.md](atom-react-examples.md) has complete components for every pattern above. They typecheck against `effect@4.2.0` and `@effect/atom-react@4.2.0` with the settings in [project-setup.md](project-setup.md).

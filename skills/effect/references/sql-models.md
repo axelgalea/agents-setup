@@ -197,6 +197,12 @@ export * as UserRepo from "./user-repo.ts"
 share one `WHERE id IN (...)` query. See [caching.md](caching.md) for when
 batching helps.
 
+In 4.2, use `sql.batch([first, second])` to run ordered SQL statements on one
+connection and get each statement's rows in a typed tuple. PostgreSQL and libSQL
+run the batch atomically in one round trip. Other drivers can run one statement
+at a time. Use `sql.withTransaction(sql.batch([...]))` when the batch must be
+atomic on those drivers. Decode returned rows at the repository boundary.
+
 ## Contracts
 
 Put the JSON variants in RPC and HTTP API contracts. Use `User.json` for

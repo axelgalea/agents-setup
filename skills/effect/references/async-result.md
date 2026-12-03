@@ -16,6 +16,11 @@ Every Effect/Stream atom (`Atom.make(effect)`, `runtime.atom`, `runtime.fn`,
 `waiting` lives on every state, so `result.waiting` works as a spinner flag
 without narrowing first.
 
+In 4.2, a stream atom made with `Atom.make(stream)` or `runtime.atom(stream)`
+fails with `Cause.NoSuchElementError` if the current run completes without
+emitting. A successful value from an earlier run stays in
+`previousSuccess`. If an empty collection is a valid result, emit it as a value.
+
 ## Builder
 
 `AsyncResult.builder(result)` returns a chainable, type-narrowing matcher. Each

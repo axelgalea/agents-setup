@@ -5,9 +5,9 @@ description: Role-based authorization for Effect v4 applications. Roles, resourc
 
 # Effect authorization
 
-Use this skill with the `effect` skill from this repository. That skill owns
-Schema, `Model.Class` and SQL conventions. This skill owns how access is
-modeled and checked.
+These examples target Effect 4.2.0. Use this skill with the
+[`effect` skill](../effect/SKILL.md) for Schema, `Model.Class`, and SQL
+conventions.
 
 The design splits access into two parts:
 
@@ -154,6 +154,10 @@ export const authorize = (
 
 export * as Authorization from "./authorization.ts"
 ```
+
+Declare these errors in the endpoint contract when using Effect HTTP API.
+HTTP API reads `httpApiStatus` from the error schema. For RPC, declare the
+error schemas on the procedure or middleware so clients receive their tags.
 
 ## Resource policies
 

@@ -12,6 +12,8 @@ Adapt the imports to the application.
 `RpcTest.makeClient` connects the real RPC client and server machinery without
 a serializer or network. It requires the group's handlers, middleware, and
 `Scope`. `it.effect` supplies the scope.
+Use `spanPrefix` and `spanAttributes` on `RpcTest.makeClient` when a test
+needs to inspect tracing. They apply to both client and server spans.
 
 ```ts
 // apps/server/src/todos/todos-handlers.test.ts
@@ -98,7 +100,7 @@ the same real handlers and repository with the chosen test identity. Keep the
 normal fixed-port listener out of this graph. The test HTTP client already
 prepends its server origin. Use an empty RPC URL and append `/rpc` after that
 transformation. Passing `/rpc` as the RPC URL would prepend it to the absolute
-test URL in Effect 4.1.5. NDJSON needs the same serializer at both ends.
+test URL. NDJSON needs the same serializer at both ends.
 In-memory RPC tests alone cannot catch encoding mistakes.
 
 ## Web atoms

@@ -94,10 +94,8 @@ export function TodoList() {
 
 The query payload is the procedure payload. The mutation setter takes an
 invocation object with a `payload` field. Its `reactivityKeys` invalidate
-queries with matching keys in the same atom runtime. This is local client
-invalidation, not a notification to other browsers. In Effect 4.1.5,
-`Reactivity.mutation` invalidates keys after success. A failed mutation does not
-invalidate them.
+queries with matching keys in the same atom runtime. This invalidation is local
+to the client. `Reactivity.mutation` invalidates keys only after success.
 
 Queries and mutations that share invalidation keys must use the same registry.
 See [atom-react.md](atom-react.md#registry) for registry ownership. Render

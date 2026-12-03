@@ -233,3 +233,7 @@ For a persistent socket connection, use the server's `"websocket"` protocol
 with `RpcClient.layerProtocolSocket`, a platform socket layer, and the same
 serializer. WebSocket is a separate transport choice. It does not by itself
 implement subscriptions, replay, reconnect consistency, or query invalidation.
+
+For stdio RPC in 4.2, call `RpcServer.layerProtocolStdio()` or
+`RpcServer.makeProtocolStdio()`. The default drains active requests when stdin
+closes. Pass `{ onStdinEnd: "interrupt" }` if closing stdin should cancel them.

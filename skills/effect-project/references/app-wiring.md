@@ -48,6 +48,11 @@ export * as Server from "./server.ts"
 implementations. Supply their dependencies when composing them. Do not fix
 missing services by merging unrelated layers.
 
+In 4.2, `HttpRouter.serve` creates its own router. Merge route registration
+layers into `RoutesLive` before calling `serve`. An outer `HttpRouter.layer`
+does not share its routes with that listener. Pass `routerConfig` to `serve`
+if the listener needs custom routing options.
+
 ```ts
 // apps/server/src/main.ts
 import { NodeRuntime } from "@effect/platform-node"
@@ -56,6 +61,11 @@ import { Server } from "./server.ts"
 
 Layer.launch(Server.layer).pipe(NodeRuntime.runMain)
 ```
+
+On a host that accepts a Web request handler, use
+`HttpRouter.toWebHandler(RoutesLive)`. Await its `ready()` before accepting
+requests if startup must fail when the route layer fails. Call `dispose()`
+when the host shuts down.
 
 ## Browser composition
 
