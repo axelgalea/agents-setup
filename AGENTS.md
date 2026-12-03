@@ -20,6 +20,7 @@ Keep shallow clones of the main external libraries in `repos/` at the project ro
 git clone --depth 1 https://github.com/Effect-TS/effect repos/effect
 
 rg "export const catchTag" repos/effect/packages/effect/src
+```
 
 - Add `repos/` to `.gitignore`.
 - Do not edit files in `repos/` or import from them.
@@ -27,13 +28,7 @@ rg "export const catchTag" repos/effect/packages/effect/src
 
 ## Code
 
-- Do not extract single-use helpers. Inline the logic at the call site unless the helper is reused, hides a complex boundary, or has a name that makes the caller easier to read.
-- Validate unknown values once, at the boundary that owns them. Pass typed values inward. Do not repeat `typeof value === "object"` or property checks on values a schema, constructor, or type already guarantees.
-- Avoid `try`/`catch` where possible.
-- Do not use `any`.
-- Let TypeScript infer types. Write annotations or interfaces only for exports or when inference makes the code unclear.
-- Prefer `flatMap`, `filter`, and `map` over `for` loops. Use a type guard in `filter` so the narrowed type carries through.
-- In Effect generators, bind a service to a named variable before you call its methods. Do not write `yield* (yield* Foo.Service).bar()`.
+The coding rules are in the "Code rules" section of the `effect` skill. Load that skill before you write or edit TypeScript, even in code that does not import Effect.
 
 ## Scope
 
@@ -41,7 +36,7 @@ Before you add complexity for an unlikely race condition or security edge case, 
 
 ## Tests
 
-- Avoid mocks. Do not touch `globalThis` unless there is no other option.
+- Avoid mocks. Do not stub or patch globals on `globalThis` unless there is no other option.
 - Test the real implementation. Do not copy logic into a test to compute the expected value.
 - In a monorepo, run tests from the package directory, not the repo root.
 
