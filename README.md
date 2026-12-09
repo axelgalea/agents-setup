@@ -25,6 +25,13 @@ npx skills add axelgalea/skills --skill effect
 | [`git-commits`](skills/git-commits/SKILL.md) | Prepares commit messages and delegates Git commits and requested pushes to a fast subagent. |
 | [`sol-loop`](skills/sol-loop/SKILL.md) | Reviews code changes with Sol in bounded rounds. Copied from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/sol-loop) under the [MIT license](skills/sol-loop/LICENSE). |
 | [`unslop`](skills/unslop/SKILL.md) | Removes AI writing patterns when writing, editing, reviewing, or summarizing prose. Adapted from [pstack](https://github.com/cursor/plugins/tree/b1695c2019b650ca5d4a66a6a6d805233c806d6d/pstack/skills/unslop) for automatic use, see the [MIT license](skills/unslop/LICENSE). |
+| [`api-design`](skills/api-design/SKILL.md) | Designs or audits an API, module boundary, or codebase structure with six lenses and real call sites. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`simplify`](skills/simplify/SKILL.md) | Simplifies code by deleting concepts, state, indirection, and work while it keeps features and public contracts. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`first-principles`](skills/first-principles/SKILL.md) | Works past an apparent tool, API, or library limit by reasoning from first principles instead of settling for a workaround. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`decisions`](skills/decisions/SKILL.md) | Walks the user through open decisions, one per message, in plain Markdown. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`catch-up`](skills/catch-up/SKILL.md) | Writes a short status summary grouped by theme, with tables or Mermaid diagrams where they read better than prose. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`pr-brief`](skills/pr-brief/SKILL.md) | Summarizes one PR or branch on one screen with a verdict, a size bar, a Mermaid change map, confidence, and risk. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`swarm`](skills/swarm/SKILL.md) | Runs a Code Mode `agent()` and `llm()` swarm with parallel cheap workers and one strong synthesis pass. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 
 Install both skills to use the project conventions. `effect-project` reads the
 coding and API references in `effect`. Install `effect` alone if you only want
