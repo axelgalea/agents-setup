@@ -1,16 +1,41 @@
 ---
 name: git-commits
-description: Use whenever the user asks to create, prepare, or amend a Git commit, write a commit message for current changes, or commit and push to master, main, or any other branch. Match requests like "commit this", "stage and commit", "commit & push", and "commiting these changes", even when they are part of a larger task. Delegate the commit work to a fast, low-cost subagent.
+description: Use whenever the user asks to create, prepare, or amend a Git commit, write a commit message for current changes, commit a specific part of the work, commit everything, or commit and push to master, main, or any other branch. Match requests like "commit this", "commit this part of the work", "commit everything", "stage and commit", "commit & push", and "commiting these changes", even when they are part of a larger task. Runs a single local script to stage, generate a commit subject when needed, commit, and push.
 ---
 
 # Git commits
 
-Delegate the requested commit work to one general-purpose subagent before running any Git write commands. If the request also calls for code changes, finish those first and then delegate the Git work.
+Finish any requested code changes first. Then run `scripts/commit.sh` (located in this skill's directory) in one shell call. Do not spawn a subagent or look up models.
 
-Look up the available chat models with the OpenCode models tool. Choose between GPT-6 Luna (`openai/gpt-6-luna#low`) and Haiku 5.5 (`claude-agent/haiku#low`). Prefer the lower-priced option when both prices are listed, with speed as the tiebreaker. If pricing is missing, start with standard GPT-6 Luna. Use the other named model if the first is unavailable. Pass the exact model ID and a supported low-effort variant to the subagent tool. If neither model can run, report the blocker rather than silently using a different model.
+## Scope
 
-Give the subagent the repository path, the user's Git request, and the intended changes. Tell it to follow the repository instructions and commit conventions, inspect staged and unstaged changes, and include only changes within the requested scope. For a commit message request, draft the message without changing Git state.
+- "Commit this part of the work" or a named feature: pass only the paths for that work after `--`. Check `git status --short` first only if you are not sure which files belong to that scope. The script uses `git commit --only` for explicit paths, so unrelated staged or unstaged files stay untouched.
+- "Commit everything": pass `--all`.
+- "Commit what is staged": omit `--all` and paths.
+- If a single file mixes changes from two unrelated tasks, tell the user before committing so you do not bundle unrelated hunks.
 
-Push only when the user asks. Use the requested branch and remote when specified. Otherwise, use the branch's configured upstream, or stop if the target is unclear. Do not force-push or rewrite history without explicit authorization.
+## Message
 
-Have the subagent verify the result and return the commit hash and subject, the push destination if applicable, and any blocker. Report the result to the user.
+- If you already know the changes from this conversation, pass `-m "<subject>"` so the script skips the extra model call.
+- If the working tree has unfamiliar or large changes you have not inspected, omit `-m`. The script pipes recent commit subjects, `git diff --cached --stat`, and a bounded staged diff (excluding lockfiles) to a fast model to write the subject.
+- For a commit message request without changing Git state, pass `--dry-run`.
+
+## Pushing
+
+- Push only when the user asks. Pass `--push` to use the configured upstream, or pass `--remote <remote>` and `--branch <branch>` when specified. Stop if the push target is unclear.
+- Do not force-push or rewrite history without explicit authorization. Use `--amend` only when the user asks to amend.
+
+## Examples
+
+```bash
+# Commit only one part of the work and push to master
+scripts/commit.sh -m "Add git-commits script" --branch master -- skills/git-commits README.md
+
+# Commit everything, generating the subject from the diff, and push to upstream
+scripts/commit.sh --all --push
+
+# Draft a commit message without committing
+scripts/commit.sh --dry-run --all
+```
+
+Report the printed commit hash, subject, push destination if pushed, and any error.
