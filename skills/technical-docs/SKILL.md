@@ -1,116 +1,228 @@
 ---
 name: technical-docs
-description: "Generate, migrate, or audit technical documentation for a single module, a batch of modules, or a full software system"
+description: "Generate, migrate, update, or audit technical documentation for a single module, multiple modules, or a full software system"
 ---
 
 # Technical documentation
 
 Produce accurate, self-contained technical documentation that an engineering team can use on day one to understand how a module or system works, why it behaves that way, and how to change it safely.
 
-This skill works across repositories, models, and agent harnesses. It adapts to the target repository's conventions during discovery and degrades cleanly when subagents or external tools are unavailable.
-
 ## Non-negotiable rules
 
-- **Single source of truth.** Each module document combines business rules and verified technical design so readers never need an older specification to understand the module. System-level rules and architecture live in transversal docs and are linked, never duplicated.
-- **Verify against real code.** Check contracts, domain logic, server/backend, client/frontend, migrations, seeds, jobs, configuration, and tests before stating behavior. Cite real paths and checked line numbers. Never invent tests, rationale, owners, or approvals.
-- **Label certainty explicitly.** Distinguish four states everywhere they matter:
-  - Implemented (verified in code at the recorded commit).
-  - Verified by executed tests (name the command, date, scope, and pass/skip/fail counts).
-  - Proposed (agreed or suggested design not yet implemented or not yet rehearsed).
-  - Pending confirmation (cannot be proven from the repository, such as production config, contracts, or historical intent).
-  A test file path does not prove the test passed. If you did not run tests, say so.
-- **No unsolicited code fixes.** When documentation uncovers a bug, race condition, or discrepancy, record it and report the concrete failure, likelihood, and fix cost to the user. Wait for authorization before editing application code.
-- **Explicit approval gates.** Never delete or retire legacy specs, never commit, and never push without explicit user approval.
-- **Git hygiene.** Inspect `git status` at start, record the base commit and uncommitted changes honestly, respect unrelated changes from other work, and never run `git stash` to move changes aside.
-- **Writing quality.** Follow the target repository's style guide (such as `AGENTS.md`) when present. Otherwise apply plain engineering prose: active voice, present tense for current behavior, sentence-case headings, acronyms expanded on first use, descriptive link text, no temporal drift ("new", "currently", "soon" without a date or commit), and synthetic examples only (never real user or personal data).
+- **Single source of truth.** Module docs own business rules and verified technical design. System docs own transversal architecture and link to modules, never duplicating across layers.
+- **Verify against real code.** Inspect contracts, domain, backend, frontend, migrations, seeds, jobs, config, and tests before stating behavior. Cite real `path:line (symbol)`. Never invent tests, rationale, owners, or approvals.
+- **Label certainty explicitly:**
+  - `Implemented` (verified in code at recorded commit).
+  - `Verified by executed tests` (exact command, date, scope, pass/skip/fail counts).
+  - `Proposed` (agreed or suggested, not yet implemented).
+  - `Pending confirmation` (cannot be proven from repo: prod config, legal contracts, unrecorded intent).
+  Finding a test file never proves tests passed.
+- **No unsolicited code fixes.** Record bugs, race conditions, or discrepancies with failure mode, likelihood, and fix cost; wait for user approval before editing code.
+- **Explicit approval gates.** Never delete or retire legacy specs, commit, or push without explicit user approval.
+- **Git hygiene.** Record `git status` and base commit honestly, respect unrelated changes, never run `git stash`, and keep all scratch files outside the repo in `${TMPDIR:-/tmp}/tech-docs/<repo-slug>/<scope>/`.
+- **Target language.** Write generated docs in the repository's target language (detected in Phase 0), even though these instructions are in English.
 
-## Read only the references needed
+## File loading by role (do not over-load)
 
-Load only the reference files that match the current task:
+- **Coordinator (you):** Read only this file (`SKILL.md`). Do not read `references/templates.md` unless running in single-agent fallback or assembling the final shell.
+- **Writer:** Read `references/templates.md` (and repo style guide) as its static prefix.
+- **Reviewer:** Reads zero skill files; its static rubric lives inline in the Reviewer brief below.
 
-- Documenting or migrating a module: read [module-template.md](references/module-template.md).
-- Documenting a full system, architecture, or multi-module migration: read [system-template.md](references/system-template.md).
-- Writing Mermaid diagrams or proposing ADRs: read [diagrams-and-adr.md](references/diagrams-and-adr.md).
-- Delegating to subagents, running a review pass, or working without subagents: read [orchestration-and-review.md](references/orchestration-and-review.md).
+## Phase 0. Discovery (run once per repo/module)
 
-## Phase 0. Discovery
-
-Before planning or launching subagents, inspect the repository to discover its real layout and conventions:
-
-1. Check `git status --short` and `git rev-parse --short HEAD`. Note whether tracked or untracked changes affect the target scope.
-2. Detect the output language from repo rules (such as `specs-preferred-language` in `AGENTS.md`), existing docs, or the user's prompt. Always write generated documentation in that target language, even though this skill's instructions are in English.
-3. Locate existing documentation roots (`docs/modulos/`, `docs/modules/`, `docs/sistema/`, `docs/architecture/`, `docs/decisiones/`, `docs/decisions/`, `specs/modules/`, progress ledgers) and check for approved documents to use as live references for structure, naming, and rule ID prefixes (such as `RN-<MOD>-nn` or `BR-<MOD>-nn`).
-4. Map code boundaries (monorepo packages, backend, frontend, desktop/mobile, contracts, migrations, test suites) and check how tests and linters run.
-5. Check whether the project has domain compliance skills or quality matrices (for example data-protection skills, regulatory matrices, or ISO/IEC 25010 mappings). Apply them to the sensitive-data and quality section when relevant; omit regulatory framing when the system does not handle regulated data.
-
-If the repository has no existing documentation directory, propose a clear target structure and confirm it with the user before writing multiple files.
+1. **Reuse or create repo profile.** Set `SCRATCH="${TMPDIR:-/tmp}/tech-docs/<repo-slug>/<scope>"`. If `${TMPDIR:-/tmp}/tech-docs/<repo-slug>/repo-profile.md` exists (Mode 2 multi-module), load it and skip steps 2 to 4; only refresh git state. Otherwise save a 30-line `repo-profile.md` covering steps 2 to 4.
+2. **Git state.** Run `git status --short` and `git rev-parse --short HEAD`. Note whether uncommitted changes touch the target scope.
+3. **Conventions and language.** Detect target language (`AGENTS.md`, existing docs, or prompt), doc roots (`docs/modulos/`, `docs/modules/`, `docs/sistema/`, `docs/decisiones/`, progress ledger), approved pilot docs for rule prefixes (`RN-<MOD>-nn` / `BR-<MOD>-nn`), and compliance frameworks (for example ISO/IEC 25010 or data-protection skills, applied only when relevant). If no doc directory exists, propose a layout and confirm before creating multiple files.
+4. **Boundaries and tooling.** Map packages and layers and discover exact `fmt`, `lint`, `docs:check`, and test commands. Never install dependencies.
+5. **Deterministic file manifest.** Use local shell search (`rg`, file listings) to build the exact file list for the target scope so workers never wander the repo.
+6. **Single test run.** If module tests can run locally without destructive side effects, run them **once** now and save exact command, date, environment, and pass/skip/fail counts to `$SCRATCH/test-run.txt`. If skipped or blocked, record why in `test-run.txt`. Never run full builds unless asked.
 
 ## Modes of operation
 
-Pick the mode that matches the user's request.
+### Mode 1. Single module (create, migrate, or update)
 
-### Mode 1. Single module
+- **Incremental update (existing doc):** Run `git diff --name-status <recorded-sha> -- <module-paths>` AND `git ls-files --others --exclude-standard -- <module-paths>` (captures working-tree and untracked changes, not just `..HEAD`). Warn if prior front matter had `uncommitted-changes: yes`. Patch only affected sections plus front matter. If total diff is **<100 lines**, skip the separate Reviewer: run static gate and verify patched lines directly against `git diff`.
+- **Small (<15 source files):** Skip Explorers. Dispatch 1 Writer directly (`Compact` profile if low-risk/simple CRUD, else `Full`), run static gate, run 1 Reviewer, apply fixes via Resume-First.
+- **Medium (15 to 25 source files):** If total source fits comfortably under ~70k tokens, use 1 Writer directly. Otherwise run up to 3 parallel read-only Explorers writing structured Evidence Packs, then 1 Writer with explicit `deep_read` (3 to 5 core logic files) vs `trust_evidence` (mechanical files the Writer does not re-open unless contradicted), static gate, 1 Reviewer, Resume-First fixes.
+- **Large (25+ source files or >90k tokens in one pass):**
+  1. Run deterministic pre-scan plus lightweight Explorers (up to 3 parallel) only if needed to map subdomains.
+  2. Coordinator locks `$SCRATCH/skeleton.md` (immutable headings, canonical names, disjoint `RN-<MOD>-nn` ranges) and `$SCRATCH/run-state.md`.
+  3. Dispatch sequential **Affinity Slices** (1 Writer at a time, Explore-and-Draft directly against slice code to avoid double-reading):
+     - **Slice 1 (`Sec 3 + Sec 8 + Sec 4`):** Permissions, contracts, and business rules (shares routes, guards, and domain; prevents S3/S8 drift and locks final `RN-*` IDs).
+     - **Slice 2 (`Sec 5 + Sec 6 + Sec 7 + Sec 9`):** Flows, data model, lifecycles, and internals (shares services, repos, migrations, and UI).
+     - **Slice 3 (`Sec 10..14`):** Security/quality, ops/config, decisions, debt, and traceability (consumes `test-run.txt` and Slice 1 `RN-*` IDs).
+     - **Assembly (`Front matter + Acronyms + Sec 1 + Sec 2 + Sec 15`):** Coordinator merges slices, fills executive shell (`H*`/`S*`/`P*`/reviewed sources), and deletes temp slice files.
+  4. Run static gate (`check-doc.mjs` plus repo `fmt`/`lint`), then sequential Reviewer (1 pass if <110k tokens, else sequential domain passes), then Resume-First fixes plus targeted re-check.
 
-Create a new module document or migrate one module from legacy specs into a unified document using [module-template.md](references/module-template.md).
+### Mode 2. Multiple modules / migration
 
-Scale execution to module size, keeping every worker and the coordinator under 200k tokens:
-
-- **Incremental update (existing migrated module).** Run `git diff <recorded-sha>..HEAD` on the module paths first. Inspect only changed files and patch only affected sections plus front matter metadata. For tiny diffs (under ~100 lines changed), skip the separate Reviewer and verify directly against `git diff` plus local static checks.
-- **Small module (roughly under 15 relevant source files).** Build an exact file manifest with shell search (`rg` / file listing), skip the Explorer phase, dispatch one Writer directly under 200k tokens, run local static checks (`fmt`, `lint`, links, Mermaid syntax, RN traceability), run one independent Reviewer, and apply valid fixes.
-- **Medium module (roughly 15 to 25 relevant source files).** Build the file manifest, run up to 3 parallel read-only Explorers writing compact cited notes, dispatch one Writer under 200k tokens, run local static checks, run one independent Reviewer, and apply valid fixes.
-- **Large module (roughly 25 or more relevant source files, or would exceed ~150k tokens in one pass).** Build the file manifest and run up to 3 parallel read-only Explorers. Lock a shared document skeleton and a compact `run-state.md` ledger (capped under ~150 lines) with disjoint rule ID ranges and tasks sized to 80k to 150k tokens each. Dispatch Writers **sequentially (1 at a time)** in adaptive order, updating `run-state.md` in place after each slice. Assemble the final file, delete temporary slice files, run local static checks, and run sequential independent Review (one pass on the assembled doc if under ~150k tokens, or sequential domain-group passes if larger).
-
-### Mode 2. Multiple modules or migration
-
-Use this mode when documenting several modules or migrating legacy specs:
-
-1. Start with a concise inventory of pending modules, showing existing sources and size. Recommend the next module (prioritize modules with sensitive data, critical auth/permissions, external integrations, or shared domain ownership).
-2. Agree on scope with the user before starting. Default to finishing one module to closure before starting another unless the user approves a batch.
-3. For each module, run Mode 1. Start a fresh coordinator session (or compact) between modules so coordinator context never crosses 200k tokens. If the repository tracks migration status in a progress file, update it only for completed milestones.
-4. Present a short summary with a clickable link to the draft, test execution status, and open decisions.
-5. Ask for approval before retiring legacy source files and updating all inbound links across the repository.
+1. Present a concise inventory table (Module, legacy sources, size, priority rationale: sensitive data, auth, integrations, shared ownership) and recommend one next module. Wait for scope confirmation.
+2. Execute Mode 1 per module, closing one completely before starting the next unless a batch is approved.
+3. Start a fresh Coordinator session (or compact) between modules, reusing `repo-profile.md`. Update the repo's progress ledger only on completed milestones.
+4. Wait for explicit user approval before running the retirement checklist in `references/templates.md`.
 
 ### Mode 3. Full system
 
-Use this mode when asked to document a whole system or build its architecture using [system-template.md](references/system-template.md):
+1. **Module-docs-first:** Read existing approved `docs/modulos/*.md` as primary Level 2 input; do not re-explore already documented module internals. Run up to 3 parallel Explorers strictly on transversal layers (entry points, global auth, infra/deploy, shared packages) and undocumented modules.
+2. Draft or update `arquitectura.md` (12 arc42 sections) and only the transversal docs requested in scope using `references/templates.md`.
+3. Run static gate and sequential Reviewer (risk-tiered).
 
-1. Map containers, deployment boundaries, data stores, external integrations, cross-cutting mechanisms, and modules through a deterministic file scan followed by up to 3 parallel read-only Explorers.
-2. Produce or update the system architecture document following the 12 sections of arc42. Never turn `arquitectura.md` (or `architecture.md`) into a raw inventory of files or endpoints.
-3. Produce or update transversal documents only when the scope calls for them (product overview, security and data boundaries, reliability and operations, interfaces and deployment, testing and change lifecycle, onboarding).
-4. Keep module-specific rules, detailed schemas, and endpoint tables in module documents, linked from the system docs.
+### Mode 4. Audit only
 
-## Orchestration, models, and thinking levels
+1. Run static gate (`check-doc.mjs`) on target doc(s) and `git diff --name-status <recorded-sha>` plus untracked check on module paths.
+2. Dispatch 1 Reviewer pass (risk-tiered) against the doc and code.
+3. Present a prioritized drift and defect report (`Blocker` / `Important` / `Minor` plus `check-doc` output) without editing any file until the user asks to apply fixes.
 
-You are the coordinator. Keep your own context compact by delegating heavy code reading, drafting, and auditing to subagents and requesting concise structured summaries.
+## Orchestration, caching, and context discipline
 
-### Harness discovery, concurrency, and context budget
+### Harness discovery and fallback
 
-- Inspect the active harness before delegating (for example `orchestrator_capabilities` in T3 Code, configured subagent types in Claude Code, Codex, OpenCode, or Antigravity). Never invent model identifiers or provider names.
-- **Parallel only for exploration, capped at 3.** Run at most 3 read-only Explorers concurrently. Run all writing, fixing, and review tasks sequentially (1 worker at a time).
-- **200k token ceiling.** Keep every worker session and the coordinator under 200k total tokens. Target 80k to 150k tokens per worker task so you avoid both long-context penalties and over-splitting startup overhead. Require workers to write to disk and return 5-line receipts only.
-- **Deterministic pre-scan and compact ledger.** Build exact file manifests with local search (`rg`/file list) before launching workers, skip Explorers for small scopes (under ~15 files), and coordinate sequential work through one compact `<scratch>/run-state.md` ledger (under ~150 lines) that workers update in place.
-- **Zero-token checks before review.** Run local formatting, lint, link, Mermaid static syntax, and RN uniqueness checks before invoking the Reviewer.
-- Respect provider quotas and rate limits. Spread roles across providers when possible. When a provider hits a limit, stop sending new calls to that provider and switch to another available provider in the same tier.
-- If the harness does not support subagents, follow the sequential single-agent fallback in [orchestration-and-review.md](references/orchestration-and-review.md) using on-disk scratch briefs so exploration, drafting, and auditing remain cleanly separated.
+- Inspect harness capabilities before delegating (`orchestrator_capabilities` in T3 Code; native subagents in Claude Code, Codex, OpenCode, Antigravity). Never invent model IDs or pass unsupported thinking options.
+- **No subagents available:** Execute the exact same phases sequentially using `$SCRATCH/` files (explore notes, then draft or slices, then static gate, then explicit Reviewer pass spot-checking disk).
 
-### Role matrix
+### Concurrency, budgets, and single-writer state
 
-Select the model and thinking effort that match each role's actual cognitive demand. See [orchestration-and-review.md](references/orchestration-and-review.md) for brief templates, the `run-state.md` template, and escalation triggers.
+- **Parallelism:** Up to **3 parallel read-only Explorers** only. All writing, fixing, and reviewing run **strictly sequentially (1 at a time)**.
+- **Token budget:** Target **40k to 90k tokens** per worker (soft cap 110k, hard cap 160k, absolute ceiling 200k). Keeping workers under 110k preserves citation accuracy and leaves room for session resume. Workers write to disk and return a **5-line receipt only**.
+- **Single-writer ledger:** **Only the Coordinator writes `$SCRATCH/run-state.md`** (capped <120 lines, updated in place). Subagents never edit `run-state.md`, which eliminates parallel write races and read-only permission errors. If a read-only Explorer lacks write tools, it returns its Evidence Pack in its reply and the Coordinator saves it to `$SCRATCH/`.
 
-| Role | Responsibility | Optimal thinking level | Suggested models (pick what the harness exposes) |
-| --- | --- | --- | --- |
-| Coordinator | Discovery, file manifest, `run-state.md`, adaptive task ordering, assembly, user decisions | Medium by default (Low for tiny diffs; High only for full-system architecture or cross-module contradictions) | Main session model (Sonnet, GPT 6.1 Sol, Gemini Pro or Neon; Hydrogen at `medium` for small modules and incremental updates) |
-| Explorer (up to 3 parallel; skip if <15 files) | Read-only code, contract, schema, test, and spec extraction with `path:line` | Low by default for standard extraction (`minimal` for pure file/route inventories; `high` on DeepSeek v4.1 Flash 1214 when tracing permissions, state machines, or cross-file side effects) | OpenCode-Go DeepSeek v4.1 Flash 1214 (`low` default; `high` for complex logic), Google Hydrogen, Gemini Flash or Flash-Lite, Claude Haiku, Luna |
-| Writer (sequential, 1 at a time) | Drafting full modules or slices and applying accepted review fixes | High by default on DeepSeek v4.1 Flash 1214 (drop to Low only for trivial/mundane tasks such as bulk renames or simple mechanical edits); Low by default on Hydrogen/Sonnet/Sol (Medium only for complex rules) | OpenCode-Go DeepSeek v4.1 Flash 1214 (`high` default), Google Hydrogen, Claude Sonnet 5.5, GPT 6.1 Sol (`low`) |
-| Reviewer (sequential, 1 at a time; risk-tiered) | Independent semantic verification against code, tests, permissions, diagrams, and style | Skip on tiny diffs (<100 lines). Low for simple CRUD (100% critical paths + ~30% spot-check). Medium for standard modules. High strictly for security, auth, permissions, concurrency, payments, clinical or sensitive data, and cross-system audits | Cross-family: GPT 6.1 Sol (`low`/`medium`/`high`), Gemini Pro or Neon (`low`/`medium`/`high`), Sonnet (`low`/`medium`), or Hydrogen (`low` for simple CRUD) |
+### Prompt caching (maximize KV cache hits)
 
-- **Cross-family review.** When multiple model families are available, pick a Reviewer from a different family than the Writer (for example DeepSeek, Gemini, or Sonnet writing with GPT 6.1 Sol reviewing, or Sol writing with Gemini Pro or Sonnet reviewing).
-- **Reserve expensive models and High effort.** Use High effort or top-tier models only for high-risk modules, complex system trade-offs, or unresolved contradictions.
+1. **Static-First Prefix Stacking:** In every worker brief, place immutable content first and volatile per-task state last:
+   - Order: `[1] Fixed role and rules`, then `[2] Static repo AGENTS.md + references/templates.md`, then `[3] Immutable skeleton.md`, then `[4] Volatile tail (run-state.md, test-run.txt, slice manifest, task)`.
+2. **Intra-role model affinity:** Use the **same model and provider** across all Writer slices of a module so Slice 2 and Slice 3 hit Slice 1's warm cache. Rotate providers only **between roles** (Writer family A to Reviewer family B) or on quota/429 errors.
+3. **Parallel batch reads:** Instruct every worker to read manifest files in parallel batches (1 to 2 turns max), never one file per turn.
+4. **TTL-friendly cadence:** Run tests once in Phase 0, dispatch slices back-to-back without heavy stalls between them, and run fast static checks before calling the Reviewer.
 
-## Diagrams, ADRs, and review gates
+### Resume-First lifecycle (never discard warm context)
 
-- **Diagrams.** Use Mermaid (`flowchart` with C4 notation, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`). Never use `C4Component`. Every diagram needs a title, legend when colors or shapes carry meaning, and a short plain-text equivalent underneath. Validate diagrams using the three-tier strategy in [diagrams-and-adr.md](references/diagrams-and-adr.md): syntax prevention, zero-dependency static check, and optional parser or `mermaid-cli` only when already installed, configured in the repo, or explicitly needed. Never install dependencies into the project.
-- **ADRs.** Store ADRs with global numbering in the repository's decisions directory using minimal MADR format. Do not create one ADR per business rule. Propose candidates that involve real alternatives, trade-offs, and revisit conditions, and wait for user selection before writing them.
-- **Review loop.** Apply the risk-tiered review rules in [orchestration-and-review.md](references/orchestration-and-review.md) after local static checks pass (skip separate Reviewer on tiny diffs under ~100 lines; use `low` thinking with ~30% routine spot-check on simple CRUD; `medium` on standard modules; `high` on high-risk modules). Fix valid Blocker and Important findings, then run at most one targeted re-check on fixed Blockers. Do not loop on Minor style nits.
-- **Formatting and checks.** Run the repository's documentation or formatting checks (for example `fmt`, `lint`, or `docs:check`) after edits. Do not run full builds unless asked.
-- **Handover to the user.** End with a concise summary containing the clickable link to the document, what tests were or were not executed, any code defects found (with concrete failure, likelihood, and fix cost), open decisions, and an explicit request for approval before retiring legacy sources or committing.
+- **Fixes (Writer to Fixer):** If the harness supports session resume or reply and the Writer ended under ~120k tokens, **resume the original Writer** with findings `R1..Rn` (applied bottom-up by section or RN anchor). Otherwise launch a fresh `low`-effort Writer reading only the affected sections and cited files.
+- **Re-check (Reviewer R1 to R2):** **Resume the same Reviewer session** passing only `git diff` of the doc fixes (and code diff if any). Open a fresh Reviewer thread only after a major rewrite or when the harness lacks resume.
+- **Loop cap:** 1 full review pass, then fix valid `Blocker` and `Important` findings, then at most 1 targeted re-check on fixed `Blocker`s. Never loop on `Minor` nits.
+
+### Zero-token static gate (always run before Reviewer)
+
+Run before invoking any Reviewer:
+1. `node <skill-dir>/scripts/check-doc.mjs <doc-path> --repo <repo-root>` (add `--shorthand prefix=base` if the doc uses path shorthands). Fix mechanical errors before spending Reviewer tokens.
+2. Repo `fmt` / `lint` / `docs:check` if configured (plus `mmdc` only if already in `PATH` or explicitly requested; never install packages).
+
+### Role, model, and risk-tier matrix
+
+| Role | Thinking effort | Preferred harness models (pick exposed IDs) |
+| --- | --- | --- |
+| **Coordinator** | `medium` (`low` tiny diffs; `high` full-system arc42 or cross-module conflicts) | Main model (Sonnet, GPT 6.1 Sol, Gemini Pro/Neon; Hydrogen `medium` for <15 files / incremental) |
+| **Explorer** (max 3 parallel; skip <15 files) | `low` (`minimal` inventories; `high` on OpenCode-Go DeepSeek v4.1 Flash 1214 for auth/state tracing) | OpenCode-Go DeepSeek v4.1 Flash 1214 (`low` default; `high` for complex logic), Hydrogen, Gemini Flash/Flash-Lite, Haiku, Luna |
+| **Writer** (1 sequential; keep same model across slices) | OpenCode-Go DeepSeek v4.1 Flash 1214: `high` (`low` trivial edits). Hydrogen/Sonnet/Sol: `low` (`medium` complex rules/arc42) | OpenCode-Go DeepSeek v4.1 Flash 1214 (`high` default), Hydrogen, Sonnet 5.5, GPT 6.1 Sol (`low`) |
+| **Reviewer** (1 sequential; **cross-family** vs Writer) | Skip `<100` diff. `low` CRUD (100% critical + ~30% spot-check). `medium` standard. `high` auth/payments/concurrency/regulated/cross-system | Different family from Writer: GPT 6.1 Sol, Gemini Pro/Neon, Sonnet 5.5, or Hydrogen (`low` CRUD) |
+
+- **Quota fallback:** On rate limit, quota, or capacity failure, immediately stop calling that provider and switch to another in the same tier. Never silently skip a review pass.
+
+### Compact handoff ledger (`$SCRATCH/run-state.md`, Coordinator-only write)
+
+```markdown
+# Run state: <scope>
+Commit: <sha> | Uncommitted: <yes/no> | Lang: <lang> | Profile: <Compact|Full|System>
+Target: <output path> | Tests: <$SCRATCH/test-run.txt summary>
+
+## Queue (sequential, 40k-90k tokens/worker)
+| ID | Slice / Sections | RN range | Status | Notes (max 2 lines) |
+| --- | --- | --- | --- | --- |
+| S1 | Sec 3, 8, 4 | RN-MOD-01..40 | done | 210 lines; RN-MOD-01..22 used |
+| S2 | Sec 5, 6, 7, 9 | none | next | Uses entity names from S1 |
+
+## Open questions / defects
+- <item with path:line (symbol)>
+```
+
+## Static-First worker briefs
+
+Keep the top block identical across workers of the same role to preserve prompt cache. Put all dynamic paths and tasks at the bottom.
+
+### Explorer brief
+
+```text
+[STATIC PREFIX]
+Role: Read-only Explorer. Do not modify repo files, run git writes, or spawn subagents.
+Rules:
+- Read manifest files in parallel batches (1-2 turns max), never one file per turn.
+- Extract verified raw facts into compact markdown tables/bullets (200-350 lines max): routes/permissions, DB constraints, typed errors, env/config keys, state transitions, tests, and observed bugs/discrepancies.
+- Cite exact `path:line (symbol)` for every fact. Separate implemented code from comments/legacy specs.
+- Never edit run-state.md. If you can write to the scratch path below, save the Evidence Pack there and return a 5-line receipt; otherwise return the Evidence Pack directly in your reply.
+
+[TASK]
+Repo: <abs path> | Commit: <sha> | Budget: <60k tokens
+Scratch output: <$SCRATCH/explore-area.md>
+Exact files to read (do not wander): <manifest>
+Focus areas: <specific topics>
+```
+
+### Writer brief
+
+```text
+[STATIC PREFIX]
+Role: Technical Writer. Edit only the assigned target/slice path. Never modify application code, delete legacy specs, edit run-state.md, commit, or spawn subagents.
+Reading order (strictly for cache reuse; read code files in parallel batches of 1-2 turns max):
+1. Repo style guide (if present) and `<skill-dir>/references/templates.md`.
+2. Immutable skeleton (if sharded).
+3. Volatile context & source files listed under [TASK].
+Rules:
+- Follow the assigned profile and template sections; omit inapplicable sections in one sentence.
+- Label certainty explicitly (`Implemented`, `Verified by executed tests`, `Proposed`, `Pending confirmation`). Never claim tests passed without `test-run.txt` output.
+- Cite `path:line (symbol)`. Zero legacy spec rule numbers. Zero copied full schemas/DDL.
+- Mermaid diagrams must follow `references/templates.md` syntax and C4 rules.
+- Return a 5-line receipt only: output path, line count, RN IDs used, diagram count, open questions/defects.
+
+[STATIC REFS]
+Style guide: <repo AGENTS.md or none>
+Templates: <skill-dir>/references/templates.md
+Skeleton: <$SCRATCH/skeleton.md or none>
+
+[TASK]
+Repo: <abs path> | Commit: <sha> | Lang: <lang> | Profile: <Compact|Full|System> | Budget: 40k-90k tokens (cap 110k)
+Write to: <target or slice path>
+Ownership: <full doc OR exact sections + reserved RN-<MOD>-xx range>
+Volatile context: <$SCRATCH/run-state.md>, <$SCRATCH/test-run.txt>, <evidence packs or none>
+Deep-read source files: <exact core files to open>
+Trust-evidence files (do not re-open unless contradicted): <mechanical files covered by evidence pack, or none>
+```
+
+### Reviewer brief (static rubric inline, no extra skill files needed)
+
+```text
+[STATIC PREFIX]
+Role: Independent Read-Only Reviewer. Do not edit files, commit, or spawn subagents.
+Note: Local static checks (`check-doc.mjs`, fmt, lint) already passed. Spend tokens only on semantic accuracy against code. Read files in parallel batches (1-2 turns max).
+Audit checklist:
+1. Front matter metadata (status, date, SHA, uncommitted changes) matches reality.
+2. Cited `path:line (symbol)` and Section 4 rules match real enforcement (or marked unverified).
+3. Section 8 contracts/endpoints exist in code and match Section 3 permissions exactly.
+4. Section 6 entities/constraints match migrations/schemas; Section 7 states/transitions match code.
+5. Section 9 names real entry points, load-bearing invariants, and safe-change dependencies; Section 11 covers failure behavior and config without secrets.
+6. Sensitive-data third-party payloads match code; unverified legal/ops facts marked `Pending confirmation`.
+7. Section 14 matches real test output (`test-run.txt`); every S4 rule has test `path:line` or explicit "No test".
+8. Zero legacy spec rule mappings or references ("see rule N").
+9. Mermaid diagrams semantically match code (no `C4Component`, real names, legend/text equivalent).
+10. Repo writing rules respected and acronyms expanded on first use.
+Severity:
+- Blocker: false claim vs code, wrong path/line/symbol, S3/S8 mismatch, invented state/entity/rationale, unrun test claimed passed, wrong sensitive-data flow, broken RN traceability.
+- Important: missing critical failure flow, legacy spec ref, unexpanded acronym, diagram semantic mismatch, repo style violation.
+- Minor: phrasing nit not affecting accuracy.
+Reply format (compact, verified findings only):
+VERDICT: APPROVE | CHANGES
+R1 [Blocker|Important|Minor] <Section/RN-ID ~line> <claim> -> <verified path:line (symbol)>. Fix: <minimal fix>
+
+[TASK]
+Tier: <low-risk|standard|high-risk> | Repo: <abs path> | Commit: <sha> | Budget: <60k low / <110k std-high
+Style guide: <repo AGENTS.md or none> | Test log: <$SCRATCH/test-run.txt>
+Draft to audit: <draft path> (sections <range>)
+Critical files (verify 100% of endpoints, permissions, DB constraints, states, sensitive flows): <paths>
+Remaining files (<low-risk: spot-check ~30% | standard/high: verify cited files>): <paths>
+```
+
+## Handover to user
+
+Close with a compact summary:
+- Clickable path to the generated or updated doc(s) and Mermaid validation tier executed (for example Tier 2 static vs Tier 3 `mmdc`).
+- Exact test execution status (command plus pass/fail/skip, or explicitly why tests were not run).
+- Any code defects discovered (failure mode, likelihood, fix cost) and proposed ADR candidates (waiting for selection).
+- Open user decisions and an explicit approval request before retiring legacy specs or committing.
