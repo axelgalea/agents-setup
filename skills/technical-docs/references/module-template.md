@@ -162,7 +162,7 @@ Activate sharding when a module has roughly 25 or more relevant source files, sp
    - Reserved disjoint `RN-<MOD>-nn` ranges per slice so writers never collide.
    - Shared acronym and canonical entity names.
    - Confirmed commit SHA and uncommitted-change note.
-3. **Draft slices sequentially (1 Writer at a time).** Dispatch one fresh Writer per slice (using Hydrogen, Sonnet, or GPT 6.1 Sol `low`) in the order that best fits dependencies. Each Writer reads `run-state.md`, `skeleton.md`, its scoped Explorer brief, and only the exact files in its slice manifest, writes its temporary slice file, updates its row in `run-state.md` in place, and returns a 5-line receipt. Reorder remaining tasks if a slice uncovers new dependencies.
+3. **Draft slices sequentially (1 Writer at a time).** Dispatch one fresh Writer per slice (using OpenCode-Go DeepSeek v4.1 Flash 1214, Hydrogen, Sonnet 5.5, or GPT 6.1 Sol `low`) in the order that best fits dependencies. Each Writer reads `run-state.md`, `skeleton.md`, its scoped Explorer brief, and only the exact files in its slice manifest, writes its temporary slice file, updates its row in `run-state.md` in place, and returns a 5-line receipt. Reorder remaining tasks if a slice uncovers new dependencies.
 4. **Assemble and run zero-token static checks.** The Coordinator merges slices into the final document, deletes temporary slice files, and runs local checks before calling any Reviewer:
    - Rule ID uniqueness and contiguous numbering (or explicit retired markers).
    - 100% coverage of Section 4 rule IDs in Section 14 traceability.
