@@ -1,102 +1,94 @@
 ---
 name: execute-plan
-description: "Execute an approved plan as isolated single-task builder runs with DeepSeek V4.1 Flash by default, Claude Sonnet 5.5 for cross-family rescue, per-task Git commits, write-set verification, and minimal orchestrator context."
+description: "Execute an approved plan or caller task graph as isolated single-task runs using DeepSeek V4.1 Flash by default, Claude Sonnet 5.5 for rescue and review, strict write-set verification, and minimal orchestrator context."
 ---
 
 # Execute plan
 
-Drive an approved plan to completion one verified, isolated task at a time without filling orchestrator or worker context.
+Drive an approved plan or caller task graph to completion one verified, isolated task at a time with minimal orchestrator context.
 
-## Session setup
+## Caller overrides
 
-Run these steps once before dispatching the first task.
+Use these defaults unless a caller skill overrides them:
+- `commit_mode`: `per-task` (commit after each pass) or `none` (no commits; roll back from backups).
+- `ledger_path`: `.agents/dev/plans/<plan-slug>.md` (or a user-tracked progress file; never create `.agent/`).
+- `parallel_builders`: `1` (sequential for prompt-cache reuse) or `2` (only when write-sets, imports, and verification scopes are disjoint).
+- `final_review`: `auto`, `always`, or `skip`.
 
-1. **Detect runtime capabilities.** Call `orchestrator_capabilities` in T3 Code, or inspect the configured subagent models in OpenCode or Claude Code. Record the exact provider IDs, model IDs, and effort or variant option keys. Never guess model IDs or option keys. If a required provider or model is unavailable, stop and report the blocker instead of substituting a different model.
-2. **Record Git baseline.** Run `git rev-parse HEAD` to record `<base_sha>`, check the current branch, and run `git status --short`. Record any pre-existing dirty files as baseline so you never stage or revert them. If a planned task overlaps a pre-existing dirty file, ask the user before starting whether to build on top of it, stash it, or exclude it. If you are on `main` or `master`, ask once whether to create a working branch for `wip` checkpoints or make clean per-task commits on the current branch.
-3. **Initialize the ledger.** Do not create a `.agent/` folder in the repository root. Write the plan ledger to `.agents/dev/plans/<plan-slug>.md`, using a kebab-case slug from the plan title. Add `.agents/dev/` to `.gitignore` when the project wants local plan state kept untracked. If the user already tracks progress in another file such as `docs/<plan>-progress.md`, update that file instead. In every case, keep the ledger path out of every builder's `Allowed write-set` and out of task commits.
+Store internal rollback backups at `${TMPDIR:-/tmp}/execute-plan/<plan-slug>/backup/<T-id>/<relative-repo-path>`.
 
-Use these columns in the ledger:
+## Setup (once before Task 1)
 
-```markdown
-| ID | Tier | Status | Commit | Contracts |
-| --- | --- | --- | --- | --- |
-```
+1. **Capabilities.** Call `orchestrator_capabilities` in T3 Code, or inspect configured subagent models in OpenCode or Claude Code. Record exact provider IDs, model IDs, and effort keys; never guess them. Stop if a required model is unavailable. If no subagents exist, run the same task cards sequentially in-session.
+2. **Git baseline.** Run `git rev-parse HEAD` (`<base_sha>`), `git branch --show-current`, and `git status --short`. Record existing dirty paths as `baseline_dirty` and initialize an empty `accepted_dirty` set for passed uncommitted paths.
+3. **Single pre-flight ask (at most 1 turn).** Ask only if a task overlaps `baseline_dirty` (build on top, let user stash, or exclude) or if `commit_mode=per-task` runs on `main` or `master` (feature branch with `wip(T<id>)` commits, or clean commits on current branch). Otherwise start Task 1 immediately.
+4. **Ledger.** Write `| ID | Role/Tier | Status | Commit | Contracts |` to `ledger_path` (add `.agents/dev/` to `.gitignore` if using the default path in a repo that keeps local plans untracked). Exclude `ledger_path` from every write-set and commit.
 
-Valid tiers are `flash`, `flash-max`, and `sonnet`.
+## Rules
 
-## Hard rules
+1. **Orchestrator boundary.** Never build or read full source files except when resolving `CONTRADICTION`. Use `rg`, `wc -c`, `git diff --stat`, 25-line head reads, or a `scout` task. Limit direct edits to `ledger_path`, scratch files, and single-file glue fixes of 5 lines or fewer.
+2. **Firewall.** Never send the master plan, future tasks, or total task counts to any worker. Send only `[STATIC PREFIX]`, `[TASK]`, and explicit upstream contracts.
+3. **Fresh workers and concurrency.** Start a fresh worker for every task, retry, escalation, fix, and review. Never send follow-ups via `t3_thread_send` or poll `task_status`; dispatch async with a new `clientRequestId` and wait for completion. Limits: up to 3 parallel `scout`, 1 `review`, and 1 builder (or 2 when `parallel_builders=2` and scopes are disjoint).
+4. **Git ownership.** Workers never run `git add`, `commit`, `push`, `reset`, `checkout`, or `stash`. The orchestrator never runs `git add -A` or `git stash`.
 
-1. **Orchestrator does not build.** You slice tasks, dispatch builders, verify Git boundaries, update the ledger, and resolve blockers. Limit direct edits to one-line or two-line glue fixes.
-2. **Information firewall.** Never send the master plan, future tasks, or total task counts to a builder. Send only one task card, a one-sentence orientation goal, and explicit upstream contracts from completed dependencies.
-3. **Fresh worker per task with bounded retry.** Start a new worker for every task. On a runtime that supports messaging an existing native subagent, you may resume that same worker at most once to fix a failing check on its own task. In T3 Code, never send follow-ups to a `childThreadId` with `t3_thread_send`. A retry in T3 Code is a fresh `delegate_task` call (`mode: "async"`, `role: "implementation"`, new `clientRequestId`) with the task card and the exact failing output. Never poll a running delegate with `task_status`. Wait for the completion notice.
-4. **Sequential by default.** Run one builder at a time. Run two builders in parallel only when their `Allowed write-set` and shared types or imports do not overlap.
-5. **Orchestrator-owned Git commits.** Builders never run Git write commands (`add`, `commit`, `push`, `reset`, `checkout`, `stash`). After a task passes verification, stage only the paths in `Allowed write-set` and commit. Never run `git add -A`. On a feature branch, use lightweight `wip(T<id>): <short goal>` checkpoints. On `main` or `master` when making clean per-task commits, follow the repo commit conventions and delegate the commit through `git-commits` if installed.
+## Tiers and escalation
 
-## Model routing and escalation
+Resolve exact IDs from Setup Step 1:
+- `scout` (`research`): DeepSeek V4.1 Flash (`low`; `high` for auth or state tracing). Read-only discovery and evidence.
+- `flash` (`implementation`): DeepSeek V4.1 Flash (`high`). Default builder for 1 to 5 files of routine code, UI, wiring, tests, docs, or config.
+- `flash-max` (`implementation`): DeepSeek V4.1 Flash (`max`). More than 5 files, cross-module refactors, auth, payments, migrations, concurrency, state machines, or complex types.
+- `sonnet` (`implementation`): Claude Sonnet 5.5 (`medium`). Escalation rescue or explicit override.
+- `review` (`research`): First available model from a different family than the builder: Claude Sonnet 5.5, then Gemini Pro or Neon, then GPT 6.1 Sol. Effort: `low` for routine CRUD, `medium` default, `high` for auth, payments, concurrency, migrations, security, or cross-system audits. Stop if none is exposed.
 
-Resolve every model ID and option key from the session's capability check.
+**Failure handling:**
+- **Rate limit, quota, or 429:** Never count as a logic failure. Stop calling that provider immediately. Switch to the next listed cross-family model for `review`; stop and report the blocker for builders.
+- **`CONTRADICTION`:** Inspect the conflicting file directly, update remaining ledger tasks, and re-dispatch.
+- **`scout` or `review` failure or bad receipt:** Retry once with the error; if it fails again, stop and report the blocker. Never silently skip a review.
+- **Builder failure:**
+  - Attempt 1 fails: do not revert. Dispatch a fresh worker of the same tier with modified write-set files added to `Read first` and exact failing output in `Known pitfall to avoid`. (Skip this retry for `flash-max` escalated from `flash`.)
+  - Next failure: revert edits (restore any backed-up files to their relative repo paths, run `git checkout --` on unbacked clean tracked files in `Allowed write-set`, and `rm -f` new untracked files created by the task), record a failure note of 5 lines or fewer, and escalate clean-slate along `flash`, then `flash-max` (1 try), then `sonnet` (2 tries). If `sonnet` fails twice, stop and report the failure note.
 
-- **Read-only scout (`low`).** DeepSeek V4.1 Flash at `low` (`role: "research"`). Optional quick lookup when a plan task lacks exact file paths or symbol names before slicing.
-- **Default builder (`flash`).** DeepSeek V4.1 Flash at `high` (`role: "implementation"`). Bounded routine tasks touching 1 to 5 files, such as CRUD, wiring, UI components, migrations, boilerplate, and unit tests.
-- **Heavy builder (`flash-max`).** DeepSeek V4.1 Flash at `max` (`role: "implementation"`). Complex state, tricky types, cross-module refactors, multi-file logic, and subtle debugging.
-- **Cross-family rescue (`sonnet`).** Claude Sonnet 5.5 at `medium` (`role: "implementation"`). Automatic rescue tier when DeepSeek stalls, or upfront override for high-ambiguity architectural tasks.
+## Loop
 
-### Clean-slate escalation ladder
+1. **Slice.** Break the plan into atomic tasks (1 to 5 files, 1 verification command per builder). Group consecutive `flash` and `flash-max` tasks for prompt-cache reuse. Write the ledger, print `ID | Goal | Tier | Files | Check`, and start Task 1.
+2. **Per-task cycle:**
+   - **Backup (before attempt 1 only):** If `commit_mode=none` or any write-set path is in `baseline_dirty`, copy existing repo files in `Allowed write-set` to the task backup path. Never overwrite an existing backup on retry.
+   - **Dispatch** with the task card below and receive the 5-line receipt.
+   - **Zero-trust gate (builders only):** Run `git status --short` and confirm zero dirty or untracked repo paths outside `Allowed write-set`, `baseline_dirty`, `accepted_dirty`, `ledger_path`, and any active sibling builder's write-set. Inspect `git diff -- <tracked-write-set>` to confirm no unauthorized test or assertion weakening, and verify new untracked write-set files exist and are non-empty. Re-run `Verification command` yourself only if receipt line 4 lacks an exit code and result summary, or if the task modified auth, payments, crypto, migrations, or security rules.
+   - **Settle:** On `FAIL`, run failure handling. On `PASS`, stage only repo paths in `Allowed write-set` and commit (`wip(T<id>): <short goal>` on a feature branch; repo convention or `git-commits` on `main`/`master`) when `commit_mode=per-task`, or add them to `accepted_dirty` when `commit_mode=none`. Update the ledger and advance.
+3. **Final check and review.** Run the full repo check once unless the caller defines its own gate. Run 1 `review` task if `final_review=always`, or if `final_review=auto` and any of these hold: 4 or more files changed, 200 or more diff lines, or changes touched auth, payments, migrations, or public APIs. Pass `git diff <base_sha>..HEAD` when `commit_mode=per-task`, or `git diff <base_sha> -- <accepted_dirty>` plus new files in `accepted_dirty` when `commit_mode=none`. Use `effect-review` or `sol-loop` when applicable.
+4. **Handover.** Offer to squash or keep `wip(T*)` commits on a feature branch. Report commits or modified paths, changed files, and exact verification outputs.
 
-1. **On `flash` failure.** Retry once at `flash` with the exact failing output. If attempt 2 fails, record a 3 to 5 line failure note, revert only the task's dirty edits with `git checkout -- <tracked-files>` and delete untracked files the builder created, and dispatch a fresh `flash-max` worker for one clean-slate try. If `flash-max` fails, revert again and escalate to `sonnet`.
-2. **On `flash-max` failure.** Retry once at `flash-max` with the exact failing output. If attempt 2 fails, record a 3 to 5 line failure note, revert the task's dirty edits, and dispatch a fresh `sonnet` worker on the clean workspace with the failure note under `Known pitfall to avoid`. Reverting prevents anchoring Sonnet to broken code.
-3. **On `sonnet` failure.** Allow at most 2 attempts, the initial run plus one retry. If it still fails, stop and consult the user.
+## Worker task card
 
-### Contradictions
-
-If any builder stops with `CONTRADICTION` because the plan conflicts with existing code or types, inspect the conflicting file yourself. Update the remaining task slices in the ledger and re-dispatch.
-
-### Optional final review
-
-For multi-file or high-risk changes, run one read-only review on `git diff <base_sha>..HEAD` after all tasks pass. Use an installed review skill when it matches the change, such as `effect-review` for Effect TypeScript or `sol-loop` for Sol review, or dispatch one read-only reviewer on a different model family than the orchestrator. Skip final review for routine changes.
-
-## Execution loop
-
-1. **Slice and batch.** Break the approved plan into atomic tasks of 1 to 5 files with one concrete verification command each. Respect repo test rules, such as running tests from the package directory in a monorepo. Tag routine tasks `flash` and complex tasks `flash-max`. Where dependencies allow, group DeepSeek tasks consecutively so fresh workers share warm prompt caches.
-2. **Announce and start.** Write the task table to the ledger, print a compact summary (`ID | Goal | Tier | Files | Check`), and start Task 1 right away. Do not ask for approval again on an already approved plan unless a dirty-file overlap or branch choice needs user input.
-3. **Run the per-task cycle:**
-   - Dispatch one builder with the task card below.
-   - Receive its 5-line receipt.
-   - Run the zero-trust gate. Execute `git status --short` and confirm that only files inside `Allowed write-set` changed beyond the recorded pre-existing baseline and the ledger path. Inspect `git diff -- <allowed-write-set>` to confirm the builder did not skip, weaken, or delete tests or assertions without authorization. If the receipt is ambiguous or the task touched sensitive logic, re-run the task's `Verification command` yourself.
-   - On failure, follow the clean-slate escalation ladder.
-   - On pass, commit only the task's `Allowed write-set`, record the commit SHA and `Contracts` line in the ledger, and move to the next task with a fresh worker.
-4. **Hand over.** Run the full repository check and test commands once. Run the optional final review if warranted. If you created `wip(T*)` commits on a feature branch, offer to squash them into one clean commit or leave them as-is. Report the commits, modified files, and exact verification command outputs.
-
-## Builder task card
-
-Keep `[STATIC PREFIX]` byte-identical across every dispatch in a session to maximize prompt-cache hits across `flash` and `flash-max` runs. Put repo-wide rules from `AGENTS.md`, package manager commands, test directory rules, and relevant skill paths in `[STATIC PREFIX]` once per session rather than repeating them in each task.
+Keep `[STATIC PREFIX]` byte-identical per role across the session for prompt-cache reuse.
 
 ```text
 [STATIC PREFIX]
-Role: Single-Task Implementation Builder.
+Role: <Builder | Scout | Read-Only Reviewer>
 Repo: <absolute repo path>
-Conventions: <1-3 line summary of AGENTS.md, package manager, test rules, and relevant skill/doc paths>
+Conventions: <1-3 line summary of AGENTS.md, package manager, test rules, caller static refs>
 Non-negotiable rules:
-1. Read the listed files in parallel (1-2 turns max). Do not browse unrelated directories or read `.agents/dev/` or other plan or TODO files.
-2. Edit ONLY files in "Allowed write-set". Do not implement future work or refactor unrelated code.
-3. If the task contradicts existing code or types, STOP right away and report the contradiction instead of improvising.
-4. Never run git add, commit, push, reset, checkout, or stash. Never start subagents.
-5. Never weaken, skip, or delete existing assertions to force a pass.
-6. Run ONLY the listed verification command, then stop and return this exact 5-line receipt:
-   1) Status: PASS | FAIL | CONTRADICTION
-   2) Files changed: <paths>
-   3) Contracts created/changed: <exported functions, types, routes, or "None">
-   4) Verification: <command> (<pass or fail>, 1-line summary)
-   5) Notes/Blockers: <contradictions or "None">
+1. Read listed files in parallel batches (1-2 turns max). Never browse unlisted directories or read `.agents/dev/` or plan files.
+2. Builders edit only `Allowed write-set`. Scouts never edit repo files (write only to a scratch path in `Allowed write-set` if writable, else return inline). Reviewers are strictly read-only.
+3. Never refactor unrelated code, implement future tasks, or weaken/skip/delete tests.
+4. If instructions contradict code or types, stop and return `CONTRADICTION`.
+5. Never run git add, commit, push, reset, checkout, or stash. Never spawn subagents.
+6. Run only `Verification command` (if present), then stop and return this exact 5-line receipt (Reviewers append verified findings after line 5):
+   1) Status: PASS | FAIL | CONTRADICTION | APPROVE | CHANGES
+   2) Files changed: <paths or "None">
+   3) Contracts created/changed: <exports, types, routes, RN IDs, or "None">
+   4) Verification: <command (exit <code>, counts or 1-line summary) or "N/A">
+   5) Notes/Blockers: <exact error, contradiction, or "None">
 
 [TASK]
 Task ID: <T1>
-Orientation (context only, do NOT implement): <1 sentence>
-Objective and acceptance criteria: <exact behavior to build>
-Upstream contracts (from prior tasks): <exact exports, types, paths, or "None">
+Orientation (context only, do not implement): <1 sentence>
+Objective and acceptance criteria: <exact deliverable>
+Upstream contracts: <exact exports, types, paths, RN IDs, or "None">
 Read first: <exact file paths>
-Allowed write-set: <exact file paths>
-Do NOT touch: <explicit boundary if needed>
-Known pitfall to avoid: <only populated on escalation, else "None">
-Verification command: <single scoped command>
+Allowed write-set: <exact repo or scratch file paths, or "NONE">
+Do not touch: <explicit boundary or "None">
+Known pitfall to avoid: <only on retry or escalation, else "None">
+Verification command: <single scoped command, or "None">
 ```
