@@ -34,6 +34,7 @@ npx skills add axelgalea/skills --skill effect
 | [`pr-brief`](skills/pr-brief/SKILL.md) | Summarizes one PR or branch on one screen with a verdict, a size bar, a Mermaid change map, confidence, and risk. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`swarm`](skills/swarm/SKILL.md) | Runs a Code Mode `agent()` and `llm()` swarm with parallel cheap workers and one strong synthesis pass. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`technical-docs`](skills/technical-docs/SKILL.md) | Generates, migrates, or audits technical documentation for a single module, a batch of modules, or a full software system. |
+| [`ui-craft`](skills/ui-craft/SKILL.md) | Designs, builds, and polishes production Effect UI interfaces. |
 
 Install both skills to use the project conventions. `effect-project` reads the
 coding and API references in `effect`. Install `effect` alone if you only want
