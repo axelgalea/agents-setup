@@ -7,7 +7,7 @@
 //   browser.mjs goto <path-or-url>           navigate and wait for load
 //   browser.mjs post <path> [json]           fetch POST from the page, with its cookies
 //   browser.mjs shot <module> <role> <state> [trigger]
-//                                            save the viewport as the next <module>_NN.png
+//                                            save the viewport as the next <module>_<role>_NN.png
 //   browser.mjs record <png> <module> <role> <state> [trigger]
 //                                            same, from a PNG another tool saved
 //   browser.mjs reset <module>               delete <module>_*.png and its index
@@ -98,12 +98,14 @@ const readState = () =>
 const hideDevTools =
   "[data-effect-ui-devtools],[data-effect-ui-devtools-highlight]{visibility:hidden!important}"
 
-const nextFile = (module) => {
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+const nextFile = (module, role) => {
   mkdirSync(dir, { recursive: true })
-  const pattern = new RegExp(`^${module}_(\\d+)\\.png$`)
+  const pattern = new RegExp(`^${escapeRegex(module)}_(?:.+_)?(\\d+)\\.png$`)
   const numbers = readdirSync(dir).flatMap((f) => (pattern.exec(f) ? [Number(pattern.exec(f)[1])] : []))
   const number = String(Math.max(0, ...numbers) + 1).padStart(2, "0")
-  return { number, file: join(dir, `${module}_${number}.png`) }
+  return { number, file: join(dir, `${module}_${role}_${number}.png`) }
 }
 
 const index = (module, number, file, role, state, trigger = "") => {
@@ -171,7 +173,7 @@ switch (command) {
     await p.evaluate("document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))")
     const { data } = await p.send("Page.captureScreenshot", { format: "png" })
     await p.evaluate(`document.getElementById("role-screenshots")?.remove()`)
-    const { number, file } = nextFile(module)
+    const { number, file } = nextFile(module, role)
     writeFileSync(file, Buffer.from(data, "base64"))
     index(module, number, file, role, state, trigger)
     p.close()
@@ -180,7 +182,7 @@ switch (command) {
   case "record": {
     const [source, module, role, state, trigger] = args
     if (!state) fail("Usage: browser.mjs record <png> <module> <role> <state> [trigger]")
-    const { number, file } = nextFile(module)
+    const { number, file } = nextFile(module, role)
     copyFileSync(source, file)
     index(module, number, file, role, state, trigger)
     break

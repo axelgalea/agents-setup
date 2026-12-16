@@ -7,7 +7,7 @@ description: Use when asked to screenshot a route or module across user roles, U
 
 - Run commands from repo root. Never install Playwright, Puppeteer, or other browser packages.
 - **Endpoints:** App `http://localhost:5173` (confirm the dev command from repo scripts or README; fondos uses `nub run dev`). DevTools MCP `effect-ui` at `http://127.0.0.1:4774/mcp` (`dispatch` enabled).
-- **Index helper:** Set `B="node <skill_dir>/scripts/browser.mjs"` (default `.agents/skills/role-screenshots/scripts/browser.mjs`) for `reset`, `record`, and `stop`.
+- **Index helper:** Set `B="node <skill_dir>/scripts/browser.mjs"` (default `.agents/skills/role-screenshots/scripts/browser.mjs`) for `reset`, `record`, and `stop`. Saves `tmp/screenshots/<module>_<role>_NN.png` and `tmp/screenshots/<module>_index.md`.
 - **Roles:** Derive the role set from the live impersonation user list; never hardcode names.
   - Baseline is the current signed-in role. Open the impersonation panel, read its user list, and cache `role -> userId` (first user per role).
   - Order: baseline first, then remaining unique roles in the order the user list returns them. Skip a role only when the list has no user for it.
