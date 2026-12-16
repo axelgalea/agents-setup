@@ -22,7 +22,7 @@ description: Design, verify, and scaffold a new harness-agnostic skill (SKILL.md
    - **Collision check:** Compare `description` against sibling skills in the workspace and tighten `Use when` / `Do not use` boundaries for any realistic overlap.
    - **Failure trace:** Walk one failure path (missing input, non-zero exit code, or tool error) and confirm an explicit fallback exists.
    - **Lint:** Validate YAML frontmatter (`name`, `description`), compact size, and relative paths (or run the repo's skill audit script if present).
-6. **Emit Output:** Return the file tree, `SKILL.md`, created scripts/files, and a terse verification summary (`Verified`, `Unverified`, `Smoke-Tested`).
+6. **Emit Output:** Return the file tree, `SKILL.md`, created script and reference files, and a terse verification summary (`Verified`, `Unverified`, `Smoke-Tested`).
 
 ## Invariants
 
