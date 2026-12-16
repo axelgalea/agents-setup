@@ -9,10 +9,9 @@ description: Use when asked to screenshot a route or module across user roles, U
 - **Endpoints:** App `http://localhost:5173` (confirm the dev command from repo scripts or README; fondos uses `nub run dev`). DevTools MCP `effect-ui` at `http://127.0.0.1:4774/mcp` (`dispatch` enabled).
 - **Index helper:** Set `B="node <skill_dir>/scripts/browser.mjs"` (default `.agents/skills/role-screenshots/scripts/browser.mjs`) for `reset`, `record`, and `stop`.
 - **Roles:** Discover the role set from the repo before capture; never hardcode names.
-  - Search the domain role schema and seed/fixture users:
-    - `rg -n "Role\\s*=|Schema\\.Literals|role:" packages apps --glob '*.ts'`
-    - `rg -n "role|assignment" --glob '*seed*' --glob '*fixture*'`
-    - `rg -n "canImpersonate|isAdministrator|impersonat" packages apps --glob '*.ts'`
+  - Search the domain role schema, impersonation policy, and seed/fixture users:
+    - `rg -n "Role\\s*=|roleScope|canImpersonate|isAdministrator" packages apps --glob '*.ts'`
+    - `rg -n "role|assignment" $(rg --files | rg -i 'seed|fixture')`
   - Baseline is the impersonation-capable admin role found by those searches (for example `administrator`). Order the remaining roles as the schema or seed lists them.
   - If the repo declares no role list, derive the roles from the impersonation user list and use the current signed-in role as baseline.
 - **Viewports:** `390x844` only. Add `1440x900` only if requested; suffix desktop `<state>` with `(desktop)` and reset to `390x844` before the next role.
