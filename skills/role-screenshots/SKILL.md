@@ -8,12 +8,9 @@ description: Use when asked to screenshot a route or module across user roles, U
 - Run commands from repo root. Never install Playwright, Puppeteer, or other browser packages.
 - **Endpoints:** App `http://localhost:5173` (confirm the dev command from repo scripts or README; fondos uses `nub run dev`). DevTools MCP `effect-ui` at `http://127.0.0.1:4774/mcp` (`dispatch` enabled).
 - **Index helper:** Set `B="node <skill_dir>/scripts/browser.mjs"` (default `.agents/skills/role-screenshots/scripts/browser.mjs`) for `reset`, `record`, and `stop`.
-- **Roles:** Discover the role set from the repo before capture; never hardcode names.
-  - Search the domain role schema, impersonation policy, and seed/fixture users:
-    - `rg -n "Role\\s*=|roleScope|canImpersonate|isAdministrator" packages apps --glob '*.ts'`
-    - `rg -n "role|assignment" $(rg --files | rg -i 'seed|fixture')`
-  - Baseline is the impersonation-capable admin role found by those searches (for example `administrator`). Order the remaining roles as the schema or seed lists them.
-  - If the repo declares no role list, derive the roles from the impersonation user list and use the current signed-in role as baseline.
+- **Roles:** Derive the role set from the live impersonation user list; never hardcode names.
+  - Baseline is the current signed-in role. Open the impersonation panel, read its user list, and cache `role -> userId` (first user per role).
+  - Order: baseline first, then remaining unique roles in the order the user list returns them. Skip a role only when the list has no user for it.
 - **Viewports:** `390x844` only. Add `1440x900` only if requested; suffix desktop `<state>` with `(desktop)` and reset to `390x844` before the next role.
 - **Impersonation UI:** Locate the admin control that lists users and switches identity (seeded apps often name its component `SuperadminTools`). Bind its instance name, user-list path, and switch/exit messages from the repo or `list_instances`:
   - Role check: `get_state` `path: ["props", "currentUser", "role"]`.
@@ -45,14 +42,14 @@ Run after **every** navigation, reload, or impersonation switch:
 
 ## Steps
 
-1. **Check DevTools and discover roles:** Call `list_sessions`. Resolve the baseline admin role from the impersonation policy and the full role list from the domain schema and seeds. If `effect-ui` is unavailable, capture only the currently signed-in role's mount state (impersonation requires `effect-ui`), note the limitation, and skip to Step 6.
+1. **Check DevTools:** Call `list_sessions`. If `effect-ui` is unavailable, capture only the currently signed-in role's mount state (impersonation requires `effect-ui`), note the limitation, and skip to Step 6.
 2. **Init:** Strip leading `/` from `<route>`. Run `$B reset <module>`. Open `http://localhost:5173/<route>`, resize to `390x844`, apply Per-Load Rules.
-3. **Verify baseline:** Locate the impersonation panel via `list_instances`; read `props.currentUser.role`.
+3. **Verify baseline and read roles:** Locate the impersonation panel via `list_instances`; read `props.currentUser.role` as baseline.
    - If login screen renders, pause for user sign-in, then re-apply Per-Load Rules.
-   - If the role is not the baseline admin role (stale impersonation), `dispatch RequestedStopImpersonation`, wait for new session, navigate to `<route>`, re-apply Per-Load Rules.
-4. **Sweep each role (baseline first, then discovered roles in schema/seed order):**
+   - If the panel is absent or the session is already impersonating, `dispatch RequestedStopImpersonation`, wait for new session, navigate to `<route>`, re-apply Per-Load Rules, and re-read the baseline role.
+   - Open panel (`dispatch ToggledPanel`), wait, read `queries.users.2.users`, cache `role -> userId` (first user per role), then close the panel.
+4. **Sweep each role (baseline first, then remaining roles from the user list):**
    1. **Switch (non-baseline only):**
-      - On first switch, locate the impersonation panel, note `beforeSeq`, `dispatch ToggledPanel`, `wait {since: beforeSeq, instance}`, read `queries.users.2.users`, and cache `role -> userId` for all remaining roles (log & skip any role with no user).
       - `dispatch RequestedImpersonation {userId}`, wait for `/` reload (new session ID), navigate to `http://localhost:5173/<route>`, resize to `390x844`, apply Per-Load Rules.
    2. **Confirm access:** Read the panel's `props.currentUser.role`. If redirected or permission-denied, capture once (`"redirected"` or `"access-denied"`) and continue to next role.
    3. **Inspect page:** `find_instances {selector: "main > *"}` (if empty/ambiguous, pick page instance from `list_instances`). Read narrowed `get_state` (`path`) and `get_message_schema`.
