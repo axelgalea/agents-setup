@@ -1,71 +1,85 @@
 ---
 name: ui-craft
-description: Design, build, and polish production Effect UI interfaces. Use when working on UI/UX.
+description: Design, build, refactor, and polish production Effect UI interfaces (effect/ui, effect/ui/html, effect/ui/kit, effectcn, Tailwind CSS v4) and runnable single-file HTML CDN prototypes, optionally seeded from a design-system.json handoff. Use when creating or polishing components, wrappers, forms, dialogs, tables, dashboards, screens, responsive layouts, or interactive CDN previews. Do not use for React or Vue components, pure design-system architecture specs without code (use design-system-spec), or backend-only Effect services.
 ---
 
 # UI Craft (Effect UI)
 
-## 0. Pre-Code Lock
+```text
+INGEST_DS_OR_LOCK -> ROUTE_MODE -> LOAD_REFS -> COMPOSE_IN_DAG -> VERIFY_GATE
+```
 
-Inspect existing tokens, `src/ui`, and 1–2 sibling screens before coding. Never invent parallel tokens, duplicate primitives, or mix icon sets. Lock one archetype per surface and never blend them:
+## 0. Context Ingestion & Mode Routing
+
+Resolve UI ground truth before writing code. Never invent parallel tokens, duplicate primitives, or mix icon sets.
+
+| Context available | Required action |
+| --- | --- |
+| **`design-system.json` provided** (attached, explicit path, or `.agents/ui/design-system.json`) | **Skip repo discovery.** Load tokens, `L0a`-`L4` paths, glossary, `multiScope`, archetypes, and `L2`/`L3` contracts from the JSON (or run `node scripts/ui-ds.mjs prefix --ds <path>`). In HTML CDN mode, inject `theme.cdnVars`. |
+| **`[UI STATIC PREFIX]` + slice injected** (worker under `execute-plan`) | **Skip discovery and stay inside write-set.** Follow the injected prefix and `Upstream contracts` strictly. |
+| **No Design System handoff** (ad-hoc task) | Inspect `L0a` tokens, `src/ui` (`#ui/*`), and 1-2 sibling screens before coding. |
+
+**Lock one surface archetype per view (never blend):**
 
 - **App / Workflow:** Calm neutral (`>=90%` chrome), 1 accent, compact scannable, instant (`<=100ms`).
 - **Dashboard / Data:** Strict grid, `tabular-nums`, right-aligned numbers, color = signal only.
-- **Marketing / Editorial:** Deliberate whitespace, 1 focal point/fold, expressive display type.
+- **Marketing / Editorial:** Deliberate whitespace, 1 focal point per fold, expressive display type.
 
-## 1. Component Reuse & Effect-UI Architecture
+**Select delivery mode:**
 
-- **Reuse ladder:** Existing `src/ui` component -> install missing `effectcn` primitive via `ui:add` -> compose `effect/ui/kit` headless parts -> pure helper `(h, ...)` -> hand-build `Html.component` only if none fits (1-line comment why).
-- **Fix at the source:** Fix sizing, contrast, focus, or tap-target bugs inside `src/ui`—never patch at call sites.
-- **View helper vs. child component:** Use pure `(h, ...)` helpers for stateless presentation. Promote to a child `Html.component` only for local state, `Command`s, `Subscription`s, lazy loading, or isolated failure boundaries. Communicate via props down and `onEmit` events up (no `Got*` message wrappers, no `Noop` messages).
-- **Keys & generic children:** Attach `.key(...)` to every mapped item and conditionally swapped child. Always type children generically so requirements never leak `unknown`:
+| Mode | Trigger | Output contract |
+| --- | --- | --- |
+| **Project TypeScript (default)** | Production components, wrappers, screens, refactors | Modular `.ts` targeting `effect` v4.2+, Tailwind CSS v4, `tailwind-merge`, `strict: true` + `exactOptionalPropertyTypes: true`, plus `Story`/`Scene`/`HtmlPlay` tests for stateful units. |
+| **Standalone HTML Prototype** | Visual preview, interactive mockup, or CDN demo | Single self-contained `.html` using Tailwind v4 Play CDN + pinned `esm.sh` `importmap` + plain ESM JS + `BrowserHost.mount`. **ALWAYS render/preview it interactively** whenever the host provides a web preview/canvas, alongside the full self-contained CDN file; in CLI hosts, note local static server usage if `file://` blocks ESM. |
 
-```ts
-// Right: preserves child requirements; fluid and margin-free
-const Panel = <M, C extends View.Children<M>>(h: Html.H<M>, children: C) =>
-  h.div.class("w-full min-w-0 rounded-lg border border-border bg-surface p-4").children(children)
-```
+## Reference loading triggers
 
-- **Slots & boundaries:** Use `effect/ui/kit` part builders (`parts.root(...)`) and bounded `variant`/`size` unions—zero boolean prop soup (`isCompact`, `noBorder`, `hasFooter`). Parents own `gap`; reusable primitives ship zero outer `margin` and stay fluid (`w-full min-w-0`). Extract markup at >=2 uses and repeated class bundles at >=3 uses.
+Load only the references required for the active task:
 
-## 2. Visual Hierarchy, Color & Typography
+| File | Load when |
+| --- | --- |
+| [references/visual-and-layout.md](references/visual-and-layout.md) | Styling, tokens, dark mode, typography, responsive/mobile transforms, tables, a11y, motion, or visual polish |
+| [references/effect-ui-patterns.md](references/effect-ui-patterns.md) | Writing or refactoring Effect UI `.ts` code (L1-L4), TEA state, `Command`/`Subscription`, forms, or tests |
+| [references/resilience-and-states.md](references/resilience-and-states.md) | Wiring async queries, mutations, errors, high-stakes flows (payments/signatures), destructive actions, or multi-scope screens |
+| [references/standalone-cdn-prototype.md](references/standalone-cdn-prototype.md) | Building a single-file HTML/CDN interactive preview |
 
-- **Hierarchy & spacing:** Quiet secondary chrome instead of making primaries louder; differentiate levels with >=2 of weight, contrast, and size. Enforce `innerPadding < siblingGap < sectionGap` on one spacing scale.
-- **4 surface tiers:** Canvas -> Surface -> Raised -> Overlay. Separate layers with luminance shifts and whitespace before borders; never nest cards inside cards.
-- **Action ladder:** 1 primary CTA per viewport/section (solid -> outline/muted -> ghost). Keep destructive triggers quiet until confirmation. Label buttons `Verb + Object` (`"Delete project"`, `"Save invoice"`—never `"OK"`, `"Submit"`, `"Confirm"`).
-- **Color & dark mode:** Semantic tokens only (neutral ramp + 1 accent + status). Use the repo's dark-mode selector and sync `color-scheme`. Express dark elevation via lighter surfaces + `1px` translucent highlights instead of heavy shadows. Tint text/borders toward surface hue on status pills/banners. Meet WCAG AA (`4.5:1` text, `3:1` UI); never encode status by color alone.
-- **Typography & icons:** Size in `rem`, max 2–3 weights, tight display (`1.05–1.2`, `text-wrap: balance`), airy body (`1.5–1.6`, `45–75ch`, `text-wrap: pretty`), curly quotes (`“ ”`), em-dash (`—`), real ellipsis (`…`). Drop self-evident labels (dates, emails, currencies). Enforce concentric radii (`r_in = max(0, r_out - padding)`), consistent SVG stroke weight, `currentColor`, and `aria-hidden="true"` next to text. Keep copy and `Intl` formatting in views/formatters, never domain packages.
+## 1. 5-Layer DAG & 4-Level Reuse Ladder
 
-## 3. Containers, Responsive Layout & Tables
+**Downward-only dependency DAG (NEVER import upward):**
 
-- **Lightest kit container wins:** Inline edit -> `Popover` -> `Sheet`/`Drawer` -> `Dialog` -> Typed Route. Never stack modals (swap `Dialog` body via its tagged enum) and never hardcode URLs a typed route can print.
-- **Mobile (`390px`):** Transform—don't squish (wide tables -> stacked rows or pinned-first-column scroll; sidebars -> `Sheet`/bottom nav; master/detail -> stacked views/routes).
-- **Layout invariants:** `scrollWidth <= clientWidth` (no global `overflow-x: hidden`); `min-h-dvh` (not `100vh`); `min-w-0` on flex/grid children; `@container` for portable widgets; explicit `aspect-ratio` + `object-cover` + fallbacks (zero CLS); `ScrollArea` / `scrollbar-gutter: stable`; `overscroll-behavior: contain` on overlays; `env(safe-area-inset-*)` + `VirtualKeyboard` on mobile fixed bars; logical CSS properties (`ms`/`me`/`ps`/`pe`) + `DirectionProvider` when RTL applies.
-- **Data-dense views:** Left-align text/pills, right-align numbers with `tabular-nums`, `whitespace-nowrap` on dates/pills, right-align row actions, sticky `thead`, accessible reveal on truncated cells, removable filter chips + `"Clear filters"`, `VirtualList`/`VirtualGrid` for large sets, URL-synced filters/sort/tab/pagination. Handle 4 shapes: empty, sparse, dense, and extreme unbroken strings.
+| Layer | Responsibility | Allowed imports |
+| --- | --- | --- |
+| `L0a` Tokens | CSS semantic tokens (`tokens.css`/`globals.css`), themes, closed `z-index` ladder | None |
+| `L0b` Foundations | Pure `Intl` formatters, status-to-tone maps, closed copy glossary | `L0a` types |
+| `L1` Primitives | Styled `effect/ui/kit` wrappers in `src/ui` (`#ui/*`); zero domain nouns | `L0` |
+| `L2` Patterns & Layouts | Domain-agnostic containers (`AppShell`, `PageHeader`, `DataTable`, `FilterBar`, `EmptyState`, `ErrorCard`, `ConfirmDialog`) | `L0-L1` |
+| `L3` Domain Blocks | Shared domain UI promoted at `>=2` screens; zero implicit mutations or hardcoded navigation | `L0-L2` |
+| `L4` Screens / Routes | Data loading, active scope, permissions, mutations, `L2`+`L3` assembly; zero raw colors, inline formatters, or ad-hoc overlays | `L0-L3` |
 
-## 4. TEA State, Async & Forms
+**Component reuse ladder (start at the lowest level that fits):**
 
-- **Model & messages:**
-  - Use `Schema.Option` (no `NullOr`/optional fields in `Model`), `Schema.Redacted` for secrets, one `UiSchema.TaggedEnum` for mutually exclusive overlays/modes, and `h.isRunning(Cmd)` for pending states (zero `isLoading`/`isOpen` booleans).
-  - Use `$.evolve` (no object spreads), `Match.tagsExhaustive` (no `switch` on `_tag`), `Msg.*()` constructors, distinct past-tense tags (no payload kind flags), and exact `name` matching the export.
-  - Define `Command`s beside their component; yield injected Effect services/Layers (zero raw `fetch`/`localStorage` or module-level `let`). Drive timers/listeners via `subscriptions`.
-  - Derive computed values from props/queries instead of mirroring rows in `Model`. Use semantic z-index inside `isolation: isolate` (zero `z-[9999]`).
-- **Async (`AsyncResult.builder` + `Array.match`):**
-  - `Initial`: geometry-matched `Skeleton`; retain previous `Success` data during refetches; delay standalone `Spinner` `150–250ms`.
-  - `Failure`: match typed errors to human copy + retry (inline near trigger for mutations, top `role="alert"` for page/form; never leak codes, stacks, `undefined`, or `NaN`).
-  - `Empty`: distinguish no records yet vs. zero filter matches (`"Clear filters"`); omit CTA if the page header already has it.
-  - Pending controls: bind `disabled: h.isRunning(Cmd)` on kit `Button`, lock dimensions to prevent jitter, show busy verb (`"Saving…"`), and block duplicate submits or accidental dismiss. Use optimistic updates + rollback for frequent reversible toggles.
-- **Forms & destructive actions:**
-  - Use kit `Form`, `Field`, `Fieldset`, and `Validation.make(..., { mode: "onBlur" })` with the repo's touched-blur helper (zero errors on mount; never raw `Validation.blur` on untouched fields).
-  - Native `<form>`, explicit `<label>`, `type="button"` on non-submits, single-column default, `autocomplete`/`inputmode`, `>=16px` mobile inputs, `Html.ref` + `HtmlCommand` for focus (no `document.querySelector`).
-  - Execute trivial/reversible edits directly with undo. Reserve confirmation `Dialog`s for irreversible, high-impact actions—state exact impact and label the confirm button with the destructive verb (`"Delete 14 invoices"`). Guard dirty overlays from backdrop-click loss.
+1. Reuse existing `src/ui` (`#ui/*`) component. Fix sizing, contrast, focus, or tap-target bugs at the source; never patch at call sites.
+2. Install missing `effectcn` primitive via the repo's `ui:add` command (from `design-system.json` or `package.json`).
+3. **L1 Stateless helper:** Pure `(h, ...)` function with generic `<M, C extends View.Children<M>>` for display/layout.
+4. **L2 Kit wrapper:** Styled `effect/ui/kit` wrapper (`...Variants`, `Component.Headless.Parts<typeof Kit>`, `options.element`, `data-*` states).
+5. **L3 Stateful `Html.component`:** Only for local state, `Command`s, `Subscription`s, lazy loading, or isolated failure boundaries (add a 1-line comment if hand-building a kit equivalent).
+6. **L4 Slots vs. Headless:** Use `slots` for parent regions or `headless` for parent-owned markup. **NEVER combine `slots` and `headless` in the same component.**
 
-## 5. Accessibility, Input & Motion
+**Composition boundaries:** Keep `cn()` open on `L1` primitives; lock `L2`/`L3` APIs to typed `variant`/`size`/`mode` unions and named slots (`leading`, `title`, `meta`, `badges`, `trailing`, `footer`) with zero boolean prop soup (`isCompact`, `hasFooter`, `isHomePreview`). Parents own `gap`; primitives ship zero outer `margin` and stay fluid (`w-full min-w-0`). Extract markup at `>=2` uses and class bundles at `>=3` uses.
 
-- Native `<button>` and `<a href>` only (zero clickable `div`/`span`); set `rel="noopener"` on `target="_blank"`. Delegate ARIA, roving `tabindex`, focus traps, LIFO `Escape`, and focus restore to `effect/ui/kit`.
-- `>=44×44px` touch targets (`>=8px` gap), `touch-action: manipulation`, clear `:focus-visible`, `aria-label` on icon-only controls, `aria-live="polite"` on dynamic counts/toasts, zero hover-only actions, `@media (hover: hover)` on decorative hovers.
-- **Motion:** `0–100ms` toggles/tabs/selection, `120–180ms` popovers/menus, `180–240ms` sheets/dialogs. Animate `transform`/`opacity` only, keep interruptible, honor `prefers-reduced-motion`.
+## 2. Hard Invariants
 
-## 6. Anti-Slop Kill List
+- **Effect UI & TEA:** No JSX (chained `h` builders only). No direct `fetch`, `setTimeout`, `localStorage`, `document.querySelector`, or module-level `let` in UI/update; route effects via injected `Layer`-backed `Command`/`Subscription` and focus via `Html.ref` + `HtmlCommand`. Props down, `$.emit` events up (zero `Got*` wrappers or `Noop` messages). Attach `.key(...)` to every mapped or conditionally swapped child.
+- **Model & pending state:** `Schema.Option` (zero `NullOr`/optional fields in `Model`), `Schema.Redacted` for secrets, one `UiSchema.TaggedEnum` for exclusive overlays/modes, `$.evolve`, `Match.tagsExhaustive`, and `h.isRunning(Cmd)` (zero `isLoading`/`isOpen` booleans).
+- **Tokens & theme isolation:** Semantic tokens only (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-brand`, `bg-destructive`). **Theme != Role:** light/dark mode is strictly a user/a11y preference; distinguish privileged roles with a persistent structural cue (header banner/badge).
+- **A11y & semantics:** Native `<button>` and `<a href>` only (zero clickable `div`/`span`). Delegate ARIA, roving `tabindex`, focus traps, LIFO `Escape`, and focus restore to `effect/ui/kit`. Preserve focus on loading actions (`disabled: true`, `focusableWhenDisabled: true`, `aria-busy="true"`).
+- **Anti-slop:** Never ship purple/indigo SaaS gradients, neon glows, fake glassmorphism, hero banners in app screens, badge confetti, emojis as UI icons, nested cards, borders on every element, generic CTAs (`"Submit"`/`"OK"`/`"Click here"`), placeholders as labels, `"N/A"`/`"None"` filler (use typographic em-dash or omit), or stacked modals.
 
-Never ship: default purple/indigo SaaS gradients, neon glows, fake glassmorphism, hero banners inside app screens, unrequested eyebrow pills, badge confetti, emojis as UI icons, 3-card icon-in-circle grids, fake `01/02/03` numbering, nested cards, borders on every element, generic CTAs (`"Submit"`/`"OK"`/`"Click here"`), placeholders as labels, `"N/A"`/`"None"` filler (use `—` or omit), duplicate empty-state CTAs, or stacked modals.
+## 3. Verification Gate
+
+Run before marking UI work complete:
+
+1. **Static UI audit (when shell is available):** `node scripts/ui-ds.mjs audit <target-path> [--ds <design-system.json>]`. Resolve all `error` findings (raw hex/palette colors, unregistered/arbitrary `z-*`, `100vh`, direct I/O, `document.querySelector`, inline formatters outside `L0b`, upward DAG imports).
+2. **Type & behavior tests (Project TS):** Run repo typecheck (`tsgo`/`tsc`) and `Story`/`Scene`/`HtmlPlay` tests covering state transitions, errors, and concurrent command races.
+3. **Viewport & a11y sweep:** Verify `390px`, `768px`, and `1280px` (`scrollWidth <= clientWidth`), light & dark modes, `200%` text zoom, keyboard-only navigation + focus restoration, and all 4 data shapes (empty, sparse, dense, extreme unbroken strings).
+4. **Squint test:** Blur focus. Primary action, reading hierarchy, and surface separation must remain obvious without relying on borders or color alone.

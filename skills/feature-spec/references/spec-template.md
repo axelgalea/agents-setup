@@ -47,7 +47,7 @@ title: "<Feature Name>"
 status: draft # draft | borrador | in-review | en-revision | approved | aprobado
 version: "0.1.0"
 date: YYYY-MM-DD
-author: "<Author Team or>"
+author: "<Author or Team>"
 owner: "<Product / Business Owner>"
 target-release: "<Release / Milestone>"
 ---
@@ -60,7 +60,7 @@ target-release: "<Release / Milestone>"
 | --- | --- |
 | **Status** | Draft |
 | **Version / Date** | 0.1.0 - YYYY-MM-DD |
-| **Product Owner** | <Owner / Name Role> |
+| **Product Owner** | <Owner Name / Role> |
 | **Target Audience** | Stakeholders, Product, Design, Engineering, QA |
 
 ---
@@ -71,25 +71,25 @@ target-release: "<Release / Milestone>"
 Two to three concise paragraphs describing the current pain point, operational context, and why this capability is needed now.
 
 ### 1.2 Goals
-- **G-01:** <Measurable goal operational or product>.
-- **G-02:** <Measurable efficiency experience goal or user>.
+- **G-01:** <Measurable product or operational goal>.
+- **G-02:** <Measurable user experience or efficiency goal>.
 
 ### 1.3 Explicit Non-Goals (Out of Scope)
-- **NG-01:** <Capability and excluded explicitly from release this why>.
-- **NG-02:** <Adjacent deferred elsewhere handled or workflow>.
+- **NG-01:** <Capability explicitly excluded from this release and why>.
+- **NG-02:** <Adjacent workflow handled elsewhere or deferred>.
 
 ### 1.4 Success Signals
 | Signal / Metric | Baseline | Target | Measurement Method |
 | --- | --- | --- | --- |
-| <Task completion rate> | <Current N/A or> | <Target %> | <Analytics / audit log> |
-| <Processing time turnaround> | <Current duration> | <Target duration> | <Timestamps> |
+| <Task completion rate> | <Current or N/A> | <Target %> | <Analytics / audit log> |
+| <Processing turnaround time> | <Current duration> | <Target duration> | <Timestamps> |
 
 ---
 
 ## 2. Actors, Roles, and Permissions
 
 ### 2.1 Actor Profiles
-- **<Actor / Name Role>:** <Who and are feature goal in primary their they this>.
+- **<Actor / Role Name>:** <Who they are and their primary goal in this feature>.
 
 ### 2.2 Role-by-Capability Permission Matrix
 | Capability / Action | <Role A> | <Role B> | <Role C> | Notes / Guard Conditions |
@@ -106,9 +106,9 @@ Every screen, field, and functional requirement in this document must trace to a
 
 ### CUJ-01: <Journey Name>
 - **Primary Actor:** <Role>
-- **User Goal:** <Concrete achieve actor outcome the to wants>
-- **Entry Point:** <Navigation deep event item, link, or trigger>
-- **Preconditions:** <Required auth data, existing or permissions state,>
+- **User Goal:** <Concrete outcome the actor wants to achieve>
+- **Entry Point:** <Navigation item, deep link, or trigger event>
+- **Preconditions:** <Required auth state, existing data, or permissions>
 - **Happy Path:**
   1. Actor opens `<Screen A>` and selects `<Primary Action>` (`FR-<MOD>-01`).
   2. System displays `<Screen B>` with pre-populated context defaults (`FR-<MOD>-02`).
@@ -161,9 +161,9 @@ Text equivalent: Users enter from the module route into the List View (SCR-01), 
 
 | Aspect | Specification |
 | --- | --- |
-| **Route / Surface** | `<Route drawer modal, or path,>` |
-| **Primary CTA** | `<Single and button effect label primary>` |
-| **Core Content Zones** | <Header bar, detail drawer filter primary summary, table/cards,> |
+| **Route / Surface** | `<Route path, modal, or drawer>` |
+| **Primary CTA** | `<Single primary button label and effect>` |
+| **Core Content Zones** | <Header summary, filter bar, primary table/cards, detail drawer> |
 | **Secondary Actions** | <Export, filter reset, view history> |
 
 *(Optional for complex multi-panel workspaces only: add a 3-to-5 bullet spatial hierarchy list describing Top Header, Primary Left/Main Pane, and Contextual Right Drawer.)*
@@ -172,7 +172,7 @@ Text equivalent: Users enter from the module route into the List View (SCR-01), 
 
 | Field | Control Type | Required | Validation Rule and User-Facing Error Message |
 | --- | --- | --- | --- |
-| `<Field Name>` | Text / Select / Currency / Date | Yes / No | `<Exact rule>. Error: "<Exact message user-facing>"` |
+| `<Field Name>` | Text / Select / Currency / Date | Yes / No | `<Exact rule>. Error: "<Exact user-facing message>"` |
 
 **5-State UI Matrix**
 
@@ -214,7 +214,7 @@ State "No external integrations required" if purely internal; otherwise specify:
 
 | Boundary / Integration | Direction | Trigger | Payload / Data Exchanged | Failure Handling |
 | --- | --- | --- | --- | --- |
-| `<API / Export Webhook>` | Outbound / Inbound | `<Event>` | `<Key fields>` | `<Timeout, retry, or user fallback>` |
+| `<API / Webhook / Export>` | Outbound / Inbound | `<Event>` | `<Key fields>` | `<Timeout, retry, or user fallback>` |
 
 ---
 
@@ -240,17 +240,17 @@ State "No external integrations required" if purely internal; otherwise specify:
 ## 9. Open Decisions, Assumptions, and Risks
 
 ### 9.1 Assumptions
-- **A-01:** <Assumption about availability, data existing infrastructure or roles,>.
+- **A-01:** <Assumption about existing roles, data availability, or infrastructure>.
 
 ### 9.2 Open Decisions
 | ID | Question | Recommended Default | Owner | Target Date |
 | --- | --- | --- | --- | --- |
-| `OD-01` | <Unresolved UX detail or policy> | <Recommended option> | <Role> | YYYY-MM-DD |
+| `OD-01` | <Unresolved policy or UX detail> | <Recommended option> | <Role> | YYYY-MM-DD |
 
 ### 9.3 Risks and Mitigations
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| <Operational adoption or risk> | Low / Medium / High | Medium / High | <Concrete mitigation step> |
+| <Operational or adoption risk> | Low / Medium / High | Medium / High | <Concrete mitigation step> |
 
 ---
 

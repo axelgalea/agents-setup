@@ -25,7 +25,7 @@ npx skills add axelgalea/skills --skill effect
 | [`git-commits`](skills/git-commits/SKILL.md) | Stages, generates a commit subject from the diff when needed, commits, and pushes in one script call. |
 | [`sol-loop`](skills/sol-loop/SKILL.md) | Reviews code changes with Sol in bounded rounds. Copied from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/sol-loop) under the [MIT license](skills/sol-loop/LICENSE). |
 | [`feature-spec`](skills/feature-spec/SKILL.md) | Creates, refines, or audits feature specifications with critical user journeys, Mermaid wireflows, 5-state UI contracts, requirements, acceptance criteria, and a static spec validator. |
-| [`create-plan`](skills/create-plan/SKILL.md) | Generates an execution-ready, isolated-task plan with read-only DeepSeek V4.1 Flash scouts, cross-family plan review, strict write-sets, and minimal orchestrator context. |
+| [`create-plan`](skills/create-plan/SKILL.md) | Generates an execution-ready task DAG, JSON manifest for `execute-plan`, and firewall-safe worker cards with exact write-sets, argv checks, and tier assignments. |
 | [`execute-plan`](skills/execute-plan/SKILL.md) | Executes an approved plan one isolated task at a time with DeepSeek V4.1 Flash builders, Claude Sonnet 5.5 rescue, write-set checks, and per-task commits. |
 | [`unslop`](skills/unslop/SKILL.md) | Removes AI writing patterns when writing, editing, reviewing, or summarizing prose. Adapted from [pstack](https://github.com/cursor/plugins/tree/b1695c2019b650ca5d4a66a6a6d805233c806d6d/pstack/skills/unslop) for automatic use, see the [MIT license](skills/unslop/LICENSE). |
 | [`api-design`](skills/api-design/SKILL.md) | Designs or audits an API, module boundary, or codebase structure with six lenses and real call sites. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
@@ -37,8 +37,10 @@ npx skills add axelgalea/skills --skill effect
 | [`swarm`](skills/swarm/SKILL.md) | Runs a Code Mode `agent()` and `llm()` swarm with parallel cheap workers and one strong synthesis pass. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`technical-docs`](skills/technical-docs/SKILL.md) | Generates, migrates, or audits technical documentation for a single module, a batch of modules, or a full software system. |
 | [`ui-craft`](skills/ui-craft/SKILL.md) | Designs, builds, and polishes production Effect UI interfaces. |
-| [`improve-skill`](skills/improve-skill/SKILL.md) | Audits, verifies, and refactors a skill proposal or existing SKILL.md into a compact, deterministic, harness-agnostic spec, with a POSIX shell audit script. |
-| [`create-skill`](skills/create-skill/SKILL.md) | Designs, verifies, and scaffolds a new harness-agnostic skill from scratch, with dependency verification, footprint limits, and validation checks. |
+| [`design-system-spec`](skills/design-system-spec/SKILL.md) | Architects a skinnable design system and composable UI specification with 3-tier tokens, a 5-layer dependency DAG, screen archetypes, component contracts, and governance rules. |
+| [`effect-ui-component`](skills/effect-ui-component/SKILL.md) | Generates reusable Effect UI components, styled `effect/ui/kit` wrappers, stateful `Html.component` views with deterministic tests, and standalone HTML CDN prototypes. |
+| [`improve-skill`](skills/improve-skill/SKILL.md) | Audits, verifies, and refactors a skill proposal or existing `SKILL.md` into a compact, harness-agnostic spec with progressive disclosure, zero-trust script offloading, and a POSIX audit script. |
+| [`create-skill`](skills/create-skill/SKILL.md) | Designs, verifies, and scaffolds a harness-agnostic skill (`SKILL.md`, optional `references/`, and tested zero-dependency `scripts/`) from scratch. |
 | [`role-screenshots`](skills/role-screenshots/SKILL.md) | Captures a route or module across discovered user roles and non-destructive UI states, with a zero-dependency browser fallback script. |
 
 Install both skills to use the project conventions. `effect-project` reads the
