@@ -70,7 +70,7 @@ initOut = sh(`node "$GATE" init "$MANIFEST"`) // pass --allow-dirty or --allow-m
 if (!providedDigest && (sharedVersionedApis || anyTargetFileLines > 250)) {
   digest = runScout({ maxLines: 40 }) // exact signatures, verified imports, symbol line ranges
 }
-// Freeze [STATIC PREFIX] per role (see references/worker-card.md). Later task cards supersede moved anchors.
+// Freeze [STATIC PREFIX] per role with Conventions, verified Mirrors (or "None"), and Digest (see references/worker-card.md).
 printTable("ID | Needs | Tier | Security | Files | Check")
 
 // 2. WAVE_LOOP
