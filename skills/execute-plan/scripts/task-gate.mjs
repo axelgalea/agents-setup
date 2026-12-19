@@ -4,7 +4,6 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 
@@ -29,6 +28,21 @@ const RE_BYPASS = /@ts-ignore|@ts-nocheck|@ts-expect-error|eslint-disable|biome-
 const RE_SKIP = /\.(skip|only)\(|(^|[^A-Za-z0-9_])(xit|xdescribe|xtest|fit|fdescribe)\(|@pytest\.mark\.skip|t\.Skip\(/
 const RE_TAUT = /expect\(true\)\.toBe\(true\)|expect\(1\)\.toBe\(1\)|assert\.ok\(true\)|assert True/
 const RE_ASSERT = /expect\(|assert|should\.|toEqual|toBe|toThrow|rejects|resolves/
+const RE_SHELL_BIN = /(?:^|[\\/])(sh|bash|zsh|dash|ksh|fish|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh(?:\.exe)?)$/i
+const RE_SHELL_EVAL = /^(?:-[a-z]*c[a-z]*|\/c|-command|-encodedcommand|-enc)$/i
+const RE_FIREWALL = /(\.agents\/dev\/|docs\/plans\/|\bof\s+\d+\s+tasks?\b|\btotal\s+tasks?\b|\bmaster\s+plan\b)/i
+
+const CARD_FIELDS = [
+  'Task ID',
+  'Orientation (context only)',
+  'Objective & acceptance criteria',
+  'Upstream contracts',
+  'Read first',
+  'Allowed write-set',
+  'Do not touch',
+  'Known pitfall',
+  'Local check'
+]
 
 function git(...v) {
   const r = spawnSync('git', ['--literal-pathspecs', ...v], {
@@ -43,8 +57,15 @@ function git(...v) {
   return r.stdout
 }
 
+function assertSafeCommand(argv, label) {
+  if (!argv.length) return
+  const hasEval = argv.slice(1).some((a) => RE_SHELL_EVAL.test(a))
+  check(!(RE_SHELL_BIN.test(argv[0]) && hasEval), `Shell wrapper forbidden in ${label}: ${argv.join(' ')}`)
+}
+
 function runCheck(argv, label) {
   if (!argv.length) return { skipped: true, ms: 0 }
+  assertSafeCommand(argv, label)
   const t0 = Date.now()
   const r = spawnSync(argv[0], argv.slice(1), {
     encoding: 'utf8',
@@ -64,11 +85,10 @@ function runCheck(argv, label) {
   return { exit: 0, ms }
 }
 
-export function safe(p, directory = false) {
+function safe(p) {
   check(
     typeof p === 'string' &&
       p.length > 0 &&
-      !/^[A-Za-z]:/.test(p) &&
       !/[\x00-\x1f\\*?{}]/.test(p) &&
       !sensitive(p) &&
       p.split('/').every((x) => x && x !== '.' && x !== '..' && !/^\.git$/i.test(x)),
@@ -80,7 +100,7 @@ export function safe(p, directory = false) {
     part = part ? part + '/' + segment : segment
     const st = exists(part)
     check(
-      !st || (part !== p || directory ? st.isDirectory() : st.isFile()),
+      !st || (part === p ? st.isFile() : st.isDirectory()),
       'Unsafe file or symlink: ' + part
     )
   }
@@ -95,14 +115,17 @@ function visible(files) {
   })
   if (r.error) throw r.error
 
-  check(r.status === 1, 'Ignored or invalid target: ' + list(r.stdout || '').join(', '))
+  check(
+    r.status === 1,
+    'Ignored or invalid target: ' + (list(r.stdout || '').join(', ') || (r.stderr || '').trim() || `exit=${r.status}`)
+  )
   check(
     !/^(120000|160000) /m.test(git('ls-files', '--stage', '--', ...files)),
     'Symlink or submodule forbidden'
   )
 }
 
-export function validate(p) {
+function validate(p) {
   check(
     validId(p.id) &&
       Array.isArray(p.tasks) &&
@@ -110,12 +133,12 @@ export function validate(p) {
       asArgv(p.finalCheck),
     'Invalid plan (require id, tasks[], non-empty finalCheck[])'
   )
+  assertSafeCommand(p.finalCheck, 'finalCheck')
   check(
     ['none', 'per-task'].includes(p.commitMode) && [1, 2, 3, 4].includes(p.parallel),
     'Invalid settings (commitMode: none|per-task, parallel: 1..4)'
   )
 
-  check(p.tasks.every((t) => t && typeof t === 'object'), 'Invalid task')
   const ids = p.tasks.map(byId)
   check(ids.every(validId) && new Set(ids).size === ids.length, 'Invalid or duplicate task ID')
 
@@ -130,11 +153,13 @@ export function validate(p) {
     )
     check(
       asArgv(t.files) &&
+        new Set(t.files).size === t.files.length &&
         asArgv(t.acceptance) &&
         t.acceptance.every((x) => x.trim().length > 0) &&
         asArgv(t.check, true),
       'Missing or invalid files, acceptance, or check for ' + t.id
     )
+    assertSafeCommand(t.check, 'check for ' + t.id)
   }
 
   visible(allFiles(p.tasks))
@@ -147,6 +172,139 @@ export function validate(p) {
     }
     check(n !== visited.size, 'Dependency cycle detected')
   }
+}
+
+function filesOverlap(a, b) {
+  return a.some((x) => b.some((y) => x === y || x.startsWith(y + '/') || y.startsWith(x + '/')))
+}
+
+function reaches(byIdMap, startId, targetId, seen = new Set()) {
+  if (startId === targetId) return true
+  if (seen.has(startId)) return false
+  seen.add(startId)
+  const t = byIdMap.get(startId)
+  return t ? t.needs.some((n) => reaches(byIdMap, n, targetId, seen)) : false
+}
+
+function planWaves(plan) {
+  const done = new Set()
+  const waves = []
+  while (done.size < plan.tasks.length) {
+    const eligible = plan.tasks.filter(
+      (t) => !done.has(t.id) && t.needs.every((id) => done.has(id))
+    )
+    const wave = []
+    for (const t of eligible) {
+      const conflict = wave.some((w) => filesOverlap(w.files, t.files))
+      if (!conflict && wave.length < plan.parallel) wave.push(t)
+    }
+    check(wave.length > 0, 'Unable to schedule ready tasks')
+    waves.push(wave.map(byId))
+    for (const t of wave) done.add(t.id)
+  }
+
+  const warnings = []
+  const map = new Map(plan.tasks.map((t) => [t.id, t]))
+  for (let i = 0; i < plan.tasks.length; i++) {
+    for (let j = i + 1; j < plan.tasks.length; j++) {
+      const a = plan.tasks[i]
+      const b = plan.tasks[j]
+      if (filesOverlap(a.files, b.files) && !reaches(map, a.id, b.id) && !reaches(map, b.id, a.id)) {
+        warnings.push({
+          kind: 'unordered_overlap',
+          tasks: [a.id, b.id],
+          detail: 'Overlapping files without a needs edge; waves will serialize them'
+        })
+      }
+    }
+  }
+  return { waves, warnings }
+}
+
+function validateCards(cardsPath, tasks) {
+  check(fs.existsSync(cardsPath), 'Cards file not found: ' + cardsPath)
+  const raw = fs.readFileSync(cardsPath, 'utf8').replace(/\r\n/g, '\n').trim()
+  check(raw.length > 0, 'Cards file is empty')
+  check(!/^```/m.test(raw), 'Code fences forbidden in cards file')
+  check(raw.startsWith('Task ID:'), 'Cards file must start with "Task ID:"')
+
+  const taskMap = new Map(tasks.map((t) => [t.id, t]))
+  const blocks = raw.split(/\n(?=Task ID:)/)
+  const seen = new Set()
+  const warnings = []
+
+  for (let idx = 0; idx < blocks.length; idx++) {
+    const lines = blocks[idx].trim().split('\n')
+    const found = []
+    let current = null
+
+    for (const line of lines) {
+      const matched = CARD_FIELDS.find((f) => line.startsWith(f + ':'))
+      if (matched) {
+        current = { name: matched, lines: [line.slice(matched.length + 1).trim()] }
+        found.push(current)
+      } else {
+        check(current, `Unexpected line before field label in card #${idx + 1}`)
+        current.lines.push(line)
+      }
+    }
+
+    check(
+      found.length === CARD_FIELDS.length &&
+        found.every((f, i) => f.name === CARD_FIELDS[i]),
+      `Card #${idx + 1} must contain exact 9 fields in order: ${CARD_FIELDS.join(', ')}`
+    )
+
+    const fields = Object.fromEntries(
+      found.map((f) => [f.name, f.lines.join('\n').trim()])
+    )
+    const tid = fields['Task ID']
+    check(taskMap.has(tid), `Unknown Task ID in cards: ${tid}`)
+    check(!seen.has(tid), `Duplicate card for Task ID: ${tid}`)
+    seen.add(tid)
+
+    for (const name of CARD_FIELDS) {
+      check(fields[name].length > 0, `Empty field "${name}" in card ${tid}`)
+    }
+
+    for (const fName of ['Orientation (context only)', 'Objective & acceptance criteria']) {
+      const m = fields[fName].match(RE_FIREWALL)
+      check(!m, `Firewall leak in card ${tid} (${fName}): ${m?.[0]}`)
+    }
+
+    const wsRaw = fields['Allowed write-set']
+    check(!wsRaw.includes('\n'), `Allowed write-set in card ${tid} must be a single-line JSON array`)
+    let ws
+    try {
+      ws = JSON.parse(wsRaw)
+    } catch {
+      throw new Error(`Invalid JSON in Allowed write-set for card ${tid}`)
+    }
+    check(
+      Array.isArray(ws) &&
+        ws.every((x) => typeof x === 'string') &&
+        new Set(ws).size === ws.length,
+      `Allowed write-set in card ${tid} must be a unique string array`
+    )
+    const expected = [...taskMap.get(tid).files].sort()
+    const actual = [...ws].sort()
+    check(
+      equal(actual, expected),
+      `Write-set mismatch in card ${tid} (card=${JSON.stringify(actual)} manifest=${JSON.stringify(expected)})`
+    )
+
+    if (fields['Known pitfall'] !== 'None') {
+      warnings.push({
+        kind: 'non_empty_pitfall',
+        task: tid,
+        detail: 'Known pitfall is not "None" (expected "None" on initial plan cards)'
+      })
+    }
+  }
+
+  const missing = tasks.map(byId).filter((id) => !seen.has(id))
+  check(!missing.length, `Missing cards for tasks: ${missing.join(', ')}`)
+  return { count: seen.size, warnings }
 }
 
 function snapshot() {
@@ -308,9 +466,7 @@ function choose(s, requested) {
 
   for (const t of pool) {
     check(t, 'Task not ready')
-    const conflict = allFiles(wave).some((a) =>
-      t.files.some((b) => a === b || a.startsWith(b + '/') || b.startsWith(a + '/'))
-    )
+    const conflict = filesOverlap(allFiles(wave), t.files)
     if (conflict || wave.length >= s.plan.parallel) {
       check(!requested.length, 'Conflicting tasks or parallel limit exceeded')
     } else {
@@ -380,11 +536,31 @@ function acquireLock(lockPath) {
 function main() {
   check(
     cmd && arg && !git('rev-parse', '--show-prefix').trim(),
-    'Run from repository root: task-gate.mjs <init|status|begin|audit|diff|verify|settle|restore|pause|resume|extend|final> PLAN_OR_ID [args...]'
+    'Run from repository root: task-gate.mjs <validate|init|status|begin|audit|diff|verify|settle|restore|pause|resume|extend|final> PLAN_OR_ID [args...]'
   )
 
+  if (cmd === 'validate') {
+    const plan = { parallel: 2, commitMode: 'per-task', ...read(path.resolve(arg)) }
+    validate(plan)
+    const { waves, warnings } = planWaves(plan)
+    let cardsValidated = 0
+    if (args[0]) {
+      const res = validateCards(path.resolve(args[0]), plan.tasks)
+      cardsValidated = res.count
+      warnings.push(...res.warnings)
+    }
+    return emit({
+      valid: true,
+      id: plan.id,
+      taskCount: plan.tasks.length,
+      cardsValidated,
+      waves,
+      warnings
+    })
+  }
+
   const isInit = cmd === 'init'
-  const plan = isInit ? { parallel: 2, commitMode: 'per-task', ...read(arg) } : null
+  const plan = isInit ? { parallel: 2, commitMode: 'per-task', ...read(path.resolve(arg)) } : null
   const id = isInit ? plan.id : arg
   check(validId(id), 'Invalid run ID')
 
@@ -503,7 +679,7 @@ function main() {
       check(!inWave, 'Finish active wave before extending')
       unchanged(s.before, snapshot())
 
-      const extra = read(args[0])
+      const extra = read(path.resolve(args[0]))
       check(Array.isArray(extra) && extra.length > 0, 'Expected a non-empty JSON task array')
 
       for (const p of allFiles(extra)) {
@@ -648,11 +824,9 @@ function main() {
   }
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main()
-  } catch (e) {
-    process.stderr.write((e?.message || String(e)) + '\n')
-    process.exitCode = 1
-  }
+try {
+  main()
+} catch (e) {
+  process.stderr.write((e?.message || String(e)) + '\n')
+  process.exitCode = 1
 }

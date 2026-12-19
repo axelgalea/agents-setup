@@ -25,6 +25,7 @@ Max **3 total builder attempts** per task (`verify` / gate failure = builder fai
   1. Run `node "$GATE" audit "$RUN"` (captures current `token`) and `node "$GATE" diff "$RUN" TASK_ID` to confirm exact edits being discarded.
   2. Run `node "$GATE" restore "$RUN" TASK_ID TOKEN`. Restores dirty pre-wave files from snapshot, restores clean tracked files from `HEAD`, and deletes newly created files for `TASK_ID`.
 - **Partial wave failure (`pause` / `resume`):** If `T1` is blocked while `T2` succeeded in the same wave, `restore` `T1` so it has zero residual edits, run `node "$GATE" pause "$RUN" T1`, then `verify` and `settle` `T2`. Unblock later between waves via `node "$GATE" resume "$RUN" T1`.
+- **Scope expansion (`extend`):** Run only between waves (no active wave) with a non-empty JSON task array: `node "$GATE" extend "$RUN" "$FIXES"`. New target files must not have pre-existing local changes outside the run.
 - **`RECEIPT_MISMATCH`:** Inspect `node "$GATE" diff "$RUN" TASK_ID`. Never copy `actual` paths blindly into `verify`; resolve mistaken cross-file edits or re-dispatch the affected task.
 - **`OUT_OF_SCOPE` / `DRIFT` / `CHECK_MUTATED_REPO`:** Stop all writers and preserve the checkout. Identify the cause (unassigned edit, background formatter, mutating test, Git hook) and reconcile before continuing.
 - **Interrupted session / stale lock:** Run `node "$GATE" status "$RUN"` and `node "$GATE" audit "$RUN"` to resume cleanly. If `LOCKED` appears, confirm the reported PID is not running before removing the lock file.

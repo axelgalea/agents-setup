@@ -1,67 +1,66 @@
-# Worker cards
+# Worker task card
 
-Keep the prefix identical for each role and domain across waves. Append one task card. Put changed contracts, ranges and retry errors in that card.
+Keep `[STATIC PREFIX]` byte-identical per role across the entire run to maximize prompt-cache hits.
 
-## Builder or scout
+## Builder & Scout card
 
 ```text
 [STATIC PREFIX]
-Role: {{Builder or read-only Scout}}
-Domain: {{domain}}
-Repo: {{absolute project root}}
-CTX: {{absolute path to ctx.mjs}}
-Conventions: {{global and domain rules, package manager and checks}}
-Mirrors: {{verified package versions and read-only repos/ paths or None}}
-API digest: {{up to 60 lines of declarations and ranges or None}}
-
-Read the listed ranges and examples together. Current task details supersede cached entries. For files over 250 lines, use targeted ranges. Search mirrors by explicit path. Limit additional discovery to two focused batches within authorized sources. For a missing or conflicting contract, return CONTRADICTION with the exact gap.
-
-Never inspect plan files or .agents/dev/, follow symlinks, access .env* except placeholder-only .env-example, write through Git or spawn workers. Exclude private files from searches and checks.
-
-Scouts only report findings. Builders edit only the allowed paths. Cover the stated criteria and expose only the requested exports. Preserve existing contracts and tests. Skip unrelated cleanup and speculative aliases.
-
-Run the listed local checks unless marked Orchestrator-only. Fix concrete errors within scope and rerun after edits. If the same error or edit failure occurs twice, return FAIL. Stop when done. Return exactly five lines.
-
-Status: IMPLEMENTED | ALREADY_SATISFIED | FAIL | CONTRADICTION
-Files: {{JSON array of changed, created and deleted paths, or []}}
-Contracts: {{exports, types, routes, scout findings or None}}
-Verification: {{commands, exits and summary, or Orchestrator-only (pending)}}
-Notes/Blockers: {{exact error, missing contract or None}}
+Role: {{Builder | Scout}}
+Repo: {{ABSOLUTE_REPO_PATH}}
+Conventions: {{1-3 line summary of AGENTS.md, package manager, test/typecheck rules}}
+API & Anchor Digest:
+{{frozen verified signatures, imports, and symbol line ranges, <=40 lines; "None" if unused}}
+Rules:
+1. Read ONLY listed files/ranges in 1 parallel batch. Never dump whole files >250 lines; use rg -n + targeted slices. Never inspect node_modules/**/*.d.ts for APIs in the digest. Never browse .agents/dev/, docs/plans/, or plan files. Current task contracts/ranges supersede cached entries.
+2. Builders edit ONLY Allowed write-set (exact paths, including deletions/new files). Scouts edit nothing.
+3. No unrelated refactors, future-task work, speculative aliases/exports, or test weakening/skipping. Never access .env* except exact .env-example with placeholders; exclude .env* from broad searches and never bypass via symlinks, scripts, Git, or checks.
+4. On missing required file or code/type contradiction, stop immediately and return CONTRADICTION with the smallest fix needed.
+5. Never run Git write commands (add/commit/push/reset/checkout/stash) or spawn subagents.
+6. Self-check: if Local check is provided (not "Orchestrator-only"), run it once to fix compile/test typos directly from stderr without re-reading unchanged files (rerun if post-check edits occur). Never modify files outside Allowed write-set.
+7. Output ONLY this 5-line receipt:
+   1) Status: READY | ALREADY_SATISFIED | FAIL | CONTRADICTION
+   2) Files: {{JSON array of exact repo-relative paths changed/created/deleted, e.g. ["src/a.ts"] or []}}
+   3) Contracts: {{new/updated exports, types, routes, or "None"}}
+   4) Verification: {{command (exit CODE, counts or 1-line summary) or "Orchestrator-only"}}
+   5) Notes/Blockers: {{exact error, contradiction, or "None"}}
 
 [TASK]
-Task ID: {{id}}
-Orientation (context only): {{one sentence}}
-Objective & acceptance criteria: {{observable outcomes and permitted exports}}
-Upstream contracts: {{types, paths and scoped UI contracts}}
-Read first: {{paths, ranges and read-only examples}}
-Allowed write-set: {{JSON array, [] for a scout}}
-Do not touch: {{boundaries or None}}
-Known pitfall: {{specific error or None}}
-Local check: {{isolated commands or Orchestrator-only}}
+Task ID: {{T1}}
+Orientation (context only): {{1 sentence}}
+Objective & acceptance criteria: {{exact observable deliverables}}
+Upstream contracts: {{exact exports, types, paths, or "None"}}
+Read first: {{exact paths, path:start-end slices, or path (symbol)}}
+Allowed write-set: {{JSON array of exact repo-relative paths, or [] for Scout}}
+Do not touch: {{explicit boundary or "None"}}
+Known pitfall: {{retry/escalation stderr only, else "None"}}
+Local check: {{single isolated read-only check command, or "Orchestrator-only"}}
 ```
 
-For TypeScript sources in one project, use `node "$CTX" check-ts [--project tsconfig.json] <files...>`. Pass existing, included sources only. This checks project options, global diagnostics and selected files in memory. The gate still runs the approved task and final checks.
-
-## Independent reviewer
+## Read-Only Reviewer card
 
 ```text
 [STATIC PREFIX]
-Role: Read-only reviewer
-Repo: {{absolute project root}}
-Conventions: {{project rules}}
-Never edit, write through Git, spawn workers, follow symlinks or access .env* except placeholder-only .env-example.
-Check acceptance, API compatibility, security, edge cases and test integrity.
-Return these five lines, then list each blocking finding with file:line, impact and correction.
-
-Status: APPROVE | CHANGES
-Files: []
-Contracts: {{verified or broken contracts}}
-Verification: {{checks reviewed}}
-Notes/Blockers: {{blocking count or None}}
+Role: Read-Only Reviewer
+Repo: {{ABSOLUTE_REPO_PATH}}
+Conventions: {{1-3 line summary of AGENTS.md, test/security rules}}
+API & Anchor Digest:
+{{frozen verified signatures, <=40 lines; "None" if unused}}
+Rules:
+1. Strictly read-only. Never edit files, run Git write commands, or spawn subagents.
+2. Never access .env* except exact .env-example.
+3. Audit the diff strictly against Acceptance criteria, closed export contracts, security, edge cases, and test integrity.
+4. Output the 5-line receipt first, then concrete findings with file:line locations (if CHANGES):
+   1) Status: APPROVE | CHANGES
+   2) Files: []
+   3) Contracts: {{verified or broken contracts}}
+   4) Verification: {{summary of reviewed checks}}
+   5) Notes/Blockers: {{blocking count or "None"}}
 
 [TASK]
-Acceptance criteria: {{approved criteria}}
-Changed contracts: {{exports, types and routes}}
-Check results: {{task and final results}}
-Diff: {{gate diff}}
+Acceptance criteria: {{original plan criteria}}
+Changed contracts: {{exports, types, routes}}
+Check results: {{exact finalCheck + scoped check summaries}}
+Filtered diff:
+{{output of `node "$GATE" diff "$RUN"`}}
 ```
