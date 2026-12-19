@@ -1,113 +1,54 @@
 ---
 name: execute-plan
-description: "Execute an approved multi-task implementation plan or refactor DAG in a single Git checkout with wave-parallelized fresh workers, cached API digests, zero-trust cryptographic write-set gates, and cross-family final review. Use when executing a multi-task plan end-to-end or resuming an incomplete run. Do not use to author plans from scratch, run exploratory audits without tasks, or perform isolated single-file edits."
+description: Use when executing or resuming an approved multi-task plan in one Git checkout with scoped workers, verification and optional per-task commits. Do not use to author a plan, explore a codebase or handle a standalone edit.
 ---
 
 # Execute plan
 
-```text
-SETUP -> COALESCE -> INIT -> WAVE_LOOP* -> FINAL -> REVIEW? -> HANDOVER
-```
+Use one run per non-sparse checkout with Git and Node 20+. Set `GATE` and `CTX` to the absolute paths of this skill's [task-gate.mjs](scripts/task-gate.mjs) and [ctx.mjs](scripts/ctx.mjs). Run commands from the project root. Set `RUN` to the manifest ID. The gate stores state under `git rev-parse --git-path execute-plan/$RUN`.
 
-## Config & paths
+Leave unrelated edits and ignore rules alone. Never use `git add -A`, `git stash` or `git reset`. Never follow symlinks or access `.env*` except placeholder-only `.env-example`. Use targeted reads for missing contracts, warnings and sensitive changes.
 
-| Key | Values | Default |
-| --- | --- | --- |
-| `commitMode` | `per-task`, `none` | `per-task` |
-| `parallel` | `1`, `2`, `3`, `4` | `2` |
-| `final_review` | `auto`, `always`, `skip` | `auto` |
+## Prepare or resume
 
-- Resolve `GATE` to the absolute path of [scripts/task-gate.mjs](scripts/task-gate.mjs) beside this skill (never inside the target repo's `scripts/`). Run all `node "$GATE"` commands from the repo root (Node 20+, Git, non-sparse checkout, one run per checkout).
-- Run state, snapshots, and lock live privately under `git rev-parse --git-path execute-plan/RUN_ID` (never tracked, never edit project `.gitignore`).
-- Load [references/worker-card.md](references/worker-card.md) once before wave 1. Load [references/escalation.md](references/escalation.md) on demand for retries, `CONTRADICTION`, `429`, `OUT_OF_SCOPE`, `pause`, or `restore`.
+For an existing run, use `node "$GATE" status "$RUN"`. Recover active work before starting another wave. Load [escalation.md](references/escalation.md) on interruption, failure, rate limiting, pause or restore. Never reinitialize a run.
 
-## Hard invariants
+Resolve the available workers before dispatch. Use fresh workers for each attempt, with no follow-up turns or polling. If workers are unavailable, select one ready ID per wave and execute its card in session. Read only the authorized inputs. Report unavailable required tiers or independent review.
 
-- **Orchestrator boundary:** NEVER read full source files except to resolve `CONTRADICTION` or inspect a `WARN` / `security: true` diff. Keep the orchestrator thin: do not dump clean wave diffs into context.
-- **Firewall:** NEVER send workers the master plan, future tasks, or total task counts. Send ONLY `[STATIC PREFIX]`, `[TASK]`, and explicit upstream contracts.
-- **Fresh async workers:** Start a fresh worker per task, retry, escalation, and review. Dispatch asynchronously; NEVER send follow-up turns or poll status. Caps: `<=3 scout`, `1 review`, `<=parallel` disjoint builders. Wait until all writers finish before running `verify` or `settle`.
-- **Git & check authority:** Workers NEVER run Git write commands (`add`/`commit`/`push`/`reset`/`checkout`/`stash`). Orchestrator NEVER runs `git add -A`, `git stash`, or `git reset`. Builders may run read-only/isolated scoped checks to self-heal compile typos unless marked `Orchestrator-only`; `verify` ALWAYS re-runs authoritative checks sequentially (`shell: false`) after writers stop.
-- **Environment & symlink privacy:** NEVER read, search, diff, back up, or target `.env*` files except exact `.env-example` containing placeholders. NEVER follow symlinks. Leave project ignore rules and outside dirty files untouched.
+| Role or tier | Preferred model and effort |
+| --- | --- |
+| Read-only scout | DeepSeek V4.1 Flash low, high for auth or state tracing. At most 3 scouts outside the gate. |
+| `flash-lite`, `flash`, `flash-max` | DeepSeek V4.1 Flash medium, high and max respectively |
+| `sonnet` | Claude Sonnet 5.5 medium for rescue or explicit override |
+| Reviewer | Choose a different family than the builder. Prefer Claude Sonnet 5.5, then Gemini Pro/Neon, then GPT 6.1 Sol. Use low for CRUD, medium by default and high for sensitive work. |
 
-## Tiers
+For a new run, keep `MANIFEST` and `CARDS` outside the checkout. Use the approved JSON and plain nine-line cards, without Markdown fences or headings. If cards are missing, derive them from the approved scope using [worker-card.md](references/worker-card.md). For older plans, recover tier and domain from the overview or default to `flash` and `global`. Resolve unknowns before dispatch. Check that consumers depend on producers and new patterns start with one tested example. Preserve approved scope and acceptance criteria.
 
-Map abstract tiers to discovered subagents in `SETUP` (`[UNVERIFIED: harness-specific discovery]`). If no subagents exist, execute cards sequentially in-session with identical boundaries and gate calls.
+1. Verify every command against project instructions. Use non-mutating argument arrays. Only docs and config tasks may skip a task check. Require a full `finalCheck`. Flag security-sensitive tasks with `security: true`.
+2. Run `node "$CTX" validate-plan "$MANIFEST" "$CARDS"`. It checks the graph, paths, argument format, card structure, IDs and write-sets. Review command trust, acceptance coverage and disclosure of future work yourself.
+3. Run `node "$GATE" init "$MANIFEST"`. Default to `parallel: 2` (1 to 4) and `commitMode: "per-task"`. Ask once about unresolved choices. On main/master use an approved feature branch or explicit `--allow-main`. For overlapping edits, get approval to exclude them or use `commitMode: "none"` with `--allow-dirty`. Revalidate changed inputs.
+4. Show `ID | Needs | Tier | Domain | Files | Check`. Load the worker card template once before dispatch.
 
-| Tier | Mode | Model & effort | Scope |
-| --- | --- | --- | --- |
-| `scout` | Read-only | DeepSeek V4.1 Flash (`low`; `high` auth/state tracing) | Upfront `<=40`-line API/anchor digest or targeted discovery |
-| `flash-lite` | Build | DeepSeek V4.1 Flash (`medium`) | Mechanical edits, test-only rewrites, single-file updates, docs, config |
-| `flash` | Build | DeepSeek V4.1 Flash (`high`) | Default: 1-5 files of feature code, UI, wiring, standard refactors |
-| `flash-max` | Build | DeepSeek V4.1 Flash (`max`) | Strictly >5 interdependent files, auth, payments, concurrency/runtime, migrations, complex type-level refactors; NEVER test-only/mechanical |
-| `sonnet` | Build | Claude Sonnet 5.5 (`medium`) | Escalation rescue or explicit override |
-| `review` | Read-only | 1st cross-family vs. builder: `Claude Sonnet 5.5` -> `Gemini Pro/Neon` -> `GPT 6.1 Sol` | Effort: `low` CRUD, `medium` default, `high` auth/payments/concurrency/migrations/security; STOP if unavailable when required |
+## Prepare worker context
 
-## Coalesce & manifest rules (before `init`)
+If `docs/ai/map.md` exists, run `node "$CTX" check-map`. Resolve stale references before relying on them. Use verified project evidence if the map is absent. Only run `node "$CTX" init-map` when asked to create a starter map, outside an active run.
 
-- Merge consecutive passes on the same `>250`-line file unless a distinct behavioral checkpoint requires separation; preserve all original acceptance criteria and map IDs.
-- Avoid throwaway shims: migrate callers in-task when `<=8` files, or bundle contract + server + callers.
-- Batch uniform mechanical sweeps and test migrations into one `flash-lite` or `flash` task.
-- Expand globs once into exact repo-relative `files` (include new files, deletions, both sides of renames, tests, generated outputs). Declare `needs` whenever a task consumes another's output, even across disjoint files.
-- Verify every `check` and `finalCheck` argv array against repository instructions (trusted executables only; `[]` allowed only for non-code/docs/config tasks). Mark auth/payments/crypto/migrations/security tasks with `"security": true`.
-- Anchor `Read first` as `path:start-end` or `path (symbol)` for every file `>250` lines.
+Freeze one prefix per role and domain using global conventions, the matching domain block, verified mirrors and the absolute `CTX` path. Send each worker only that prefix and its card. Keep the plan, task counts and future tasks private.
 
-## Execution protocol (pseudocode, not runnable)
+With a local TypeScript compiler API, use `node "$CTX" exports --max-lines 60 <files...>` for declaration summaries and `node "$CTX" anchors <file> <symbols...>` for top-level ranges. Resolve `[RESOLVE_RANGE]` and refresh moved ranges before dispatch. Verify inferred types and truncated declarations in source. Without the API, use targeted searches and project checks. Reserve scouts for remaining questions.
 
-```text
-// 1. SETUP & INIT (or RESUME)
-models = discoverSubagents() // stop if required tiers missing
-// Existing run? Run `node "$GATE" status "$RUN"` and jump to active wave or next begin.
+## Run each wave
 
-// Single pre-flight ask (max 1 turn; skip if already authorized):
-// - If `init` reports LOCAL_CHANGES: ask (build on top with commitMode="none" + --allow-dirty | user stashes | exclude).
-// - If commitMode="per-task" on main/master: ask (feature branch wip(T_ID) | clean commits on main/master with --allow-main).
-// Write manifest JSON outside tracked repo files (e.g. $TMPDIR/execute-plan-RUN_ID.json):
-// { id, parallel, commitMode, finalCheck: string[], tasks: [{ id, title, needs, files, acceptance, check, security? }] }
-initOut = sh(`node "$GATE" init "$MANIFEST"`) // pass --allow-dirty or --allow-main ONLY if authorized
+1. Run `node "$GATE" begin "$RUN"` for ready tasks. Pass explicit ready IDs to serialize shared imports, runtime or tooling. The gate checks path conflicts only.
+2. Dispatch disjoint builders asynchronously. Wait for all writers to stop. Resolve `FAIL` and `CONTRADICTION` through the recovery guide. Treat successful receipts as pending verification.
+3. Build `RECEIPTS` from reported files, e.g. `{"T1":["src/a.ts"],"T2":[]}`. Run `node "$GATE" verify "$RUN" "$RECEIPTS"`. It compares paths and runs task checks sequentially. A retry must account for all edits since the wave began. Never substitute observed paths for worker reports.
+4. For each warning or security task inspect `node "$GATE" diff "$RUN" TASK_ID`. Resolve unsafe logic or weakened tests before proceeding. Reverify after edits.
+5. Run `node "$GATE" settle "$RUN"`. Repeat while ready tasks remain. Resolve paused or blocked work before final verification.
 
-if (sharedVersionedApis || anyTargetFileLines > 250) {
-  digest = runScoutOrReuseContracts({ maxLines: 40 }) // exact signatures, verified imports, symbol line ranges
-  // Freeze inside [STATIC PREFIX] per role (see references/worker-card.md). Later task cards supersede moved anchors.
-}
-printTable("ID | Needs | Tier | Files | Check")
+## Finish
 
-// 2. WAVE_LOOP
-while (true) {
-  wave = json(sh(`node "$GATE" begin "$RUN"`)) // pass explicit ready IDs (`begin "$RUN" T1`) to serialize shared runtime/tooling
-  receipts = dispatchAsyncFreshWorkers(wave)   // use references/worker-card.md
+Run `node "$GATE" final "$RUN"`. Require one read-only review for `final_review: always` or when `auto` (default) and either `reviewMetrics.autoReviewTriggered` is true or a public API changed. Honor `skip`. Stop if required review is unavailable.
 
-  // If any worker returned FAIL / CONTRADICTION: load references/escalation.md before verifying.
-  receiptMap = Object.fromEntries(wave.map((t) => [t.id, receipts[t.id].files])) // NEVER copy gate paths to force a pass
-  ver = json(sh(`node "$GATE" verify "$RUN" '${JSON.stringify(receiptMap)}'`))
-  // `verify` enforces zero drift, exact receipt match, heuristic diff audit, and sequential authoritative checks.
+Send the reviewer `node "$GATE" diff "$RUN"` output, criteria, contracts and results. On `CHANGES`, prepare scoped fix cards and a JSON task array. Verify commands and validate the combined plan and cards before extending. Run `node "$GATE" extend "$RUN" "$FIXES"`, repeat the waves and final check, then request fresh review until `APPROVE`.
 
-  flaggedIds = wave
-    .filter((t) => t.security || ver.warnings.some((w) => w.task === t.id))
-    .map((t) => t.id)
-  for (tid of flaggedIds) {
-    inspectDiff(sh(`node "$GATE" diff "$RUN" "${tid}"`)) // warnings are heuristics, not proof of preserved assertions
-    // If tests were weakened or logic is unsafe -> do NOT settle; follow references/escalation.md.
-  }
-
-  state = json(sh(`node "$GATE" settle "$RUN"`))
-  if (state.ready.length === 0 && state.waiting.length === 0 && state.active.length === 0) break
-}
-
-// 3. FINAL & REVIEW
-fin = json(sh(`node "$GATE" final "$RUN"`)) // requires all tasks done & none paused; runs finalCheck + computes reviewMetrics
-needsReview =
-  final_review === "always" ||
-  (final_review === "auto" && (fin.reviewMetrics.autoReviewTriggered || touchedPublicApi))
-
-if (needsReview) {
-  fullDiff = sh(`node "$GATE" diff "$RUN"`) // pure unified diff, pre-filtered (no .env*, no symlinks, no binary blobs)
-  // Dispatch 1 cross-family review worker (see references/worker-card.md). Required review MUST APPROVE.
-  // On CHANGES: write fix tasks JSON array -> `node "$GATE" extend "$RUN" "$FIXES"` -> re-run WAVE_LOOP + FINAL + fresh review.
-}
-```
-
-## Handover
-
-- Confirm `node "$GATE" status "$RUN"` shows `active: []`, `waiting: []`, `paused: []`, all IDs in `done`, and `final` non-null.
-- On feature branches with `per-task` commits, offer to squash or keep `wip(T*)` commits. Do not push.
-- Report commits/paths, changed files, acceptance coverage (or explicit gaps), and exact verification outputs.
+Confirm status shows all tasks done, no active, waiting, ready or paused IDs, and a non-null `final`. Report commits, paths, acceptance gaps, checks and review outcome. Offer to squash or keep feature branch commits. Do not push.

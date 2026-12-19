@@ -4,6 +4,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 
@@ -63,10 +64,11 @@ function runCheck(argv, label) {
   return { exit: 0, ms }
 }
 
-function safe(p) {
+export function safe(p, directory = false) {
   check(
     typeof p === 'string' &&
       p.length > 0 &&
+      !/^[A-Za-z]:/.test(p) &&
       !/[\x00-\x1f\\*?{}]/.test(p) &&
       !sensitive(p) &&
       p.split('/').every((x) => x && x !== '.' && x !== '..' && !/^\.git$/i.test(x)),
@@ -78,7 +80,7 @@ function safe(p) {
     part = part ? part + '/' + segment : segment
     const st = exists(part)
     check(
-      !st || (part === p ? st.isFile() : st.isDirectory()),
+      !st || (part !== p || directory ? st.isDirectory() : st.isFile()),
       'Unsafe file or symlink: ' + part
     )
   }
@@ -100,7 +102,7 @@ function visible(files) {
   )
 }
 
-function validate(p) {
+export function validate(p) {
   check(
     validId(p.id) &&
       Array.isArray(p.tasks) &&
@@ -113,6 +115,7 @@ function validate(p) {
     'Invalid settings (commitMode: none|per-task, parallel: 1..4)'
   )
 
+  check(p.tasks.every((t) => t && typeof t === 'object'), 'Invalid task')
   const ids = p.tasks.map(byId)
   check(ids.every(validId) && new Set(ids).size === ids.length, 'Invalid or duplicate task ID')
 
@@ -645,9 +648,11 @@ function main() {
   }
 }
 
-try {
-  main()
-} catch (e) {
-  process.stderr.write((e?.message || String(e)) + '\n')
-  process.exitCode = 1
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main()
+  } catch (e) {
+    process.stderr.write((e?.message || String(e)) + '\n')
+    process.exitCode = 1
+  }
 }

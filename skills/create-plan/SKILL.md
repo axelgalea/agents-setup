@@ -1,107 +1,78 @@
 ---
 name: create-plan
-description: Generate an execution-ready task DAG, JSON manifest, and firewall-safe worker cards directly from attached code, specs, or conversation context for execute-plan without subagent scouts. Use when turning a feature, refactor, or multi-file change into an approved plan and manifest for execute-plan. Do not use to execute tasks, write full implementation code, or handle trivial single-file edits that need no plan.
+description: Use when turning a feature, refactor, spec or conversation into a task plan, JSON manifest and worker cards for execute-plan. Do not use to implement the change, execute a plan or handle a trivial edit.
 ---
 
 # Create plan
 
-```text
-INSPECT -> CLARIFY? -> SLICE_DAG -> SELF_AUDIT -> EMIT
-```
+Plan only. Inspect the supplied context and repository directly. Do not dispatch workers, edit project files or write implementation patches.
 
-## Defaults & execution config
+## Establish the facts
 
-| Key | Allowed values | Default |
-| --- | --- | --- |
-| `commitMode` | `per-task` \| `none` | `per-task` |
-| `parallel` | `1` \| `2` \| `3` \| `4` | `2` (only when write-sets, imports, and checks are disjoint) |
-| `final_review` | `auto` \| `always` \| `skip` | `auto` |
+Read applicable `AGENTS.md` files, package scripts, relevant code, tests and contracts. Use `docs/ai/map.md` if present. If absent, work from verified examples. Ask once about blocking product decisions or missing context you cannot discover. Record minor defaults as assumptions.
 
-## Hard invariants
+Trace existing paths, exports and commands to evidence. Mark unknowns `[VERIFY]` and list the discovery needed before execution. Keep read-only discovery outside the manifest. If a later task needs generated output, add a dependency and resolve the details after its producer finishes.
 
-- **Plan only, no implementation:** NEVER write full feature code or patches. Emit only the overview, JSON manifest, static prefix context, and `[TASK]` cards.
-- **Ground every reference:** Every existing path in `files` or `Read first`, every symbol in `Upstream contracts`, and every `check` / `finalCheck` argv array MUST come from attached files, pasted context, or conversation evidence. Never invent paths, exports, or flags; tag unconfirmed items `[VERIFY]` or prepend a `T0` `scout` task.
-- **Exact, safe paths only:** Expand all globs into exact repo-relative file paths (include new files, deletions, both sides of renames, tests, and generated outputs). NEVER include `.env*` (except exact `.env-example`), symlinks, `.git`, or gitignored paths.
-- **Trusted argv checks:** Express every `check` and `finalCheck` as an executable argv array (`string[]`, `shell: false`, no shell operators). `check: []` is allowed only for non-code/docs/config tasks.
-- **Firewall hygiene:** NEVER include total task counts, plan file paths, `.agents/dev/` paths, or references to future tasks inside any card's `Orientation` or `Objective & acceptance criteria`.
-- **Single clarification cap:** Ask clarifying questions at most once before generating the plan.
+## Split the work
 
-## Tier assignment
+- Order tasks by dependency. Add `needs` whenever a task consumes another's output, even across different files. Keep independent tasks parallel only when writes, imports and checks cannot interfere.
+- Without an example for a new adapter, stateful API or test pattern, implement one representative module and its focused test first. Make related tasks depend on it and cite the result as a read-only example.
+- Separate unrelated complex behaviors even in small files. Batch similar mechanical edits. Merge repeated passes on large files unless a checkpoint matters. Migrate callers with the contract where practical.
+- Define observable acceptance criteria and edge cases. For public APIs, list the exact exports and variants allowed. Preserve existing contracts unless the plan calls for a change.
+- Use exact repository-relative `files`, including tests, generated output, deletions and both sides of renames. Exclude ignored paths, symlinks, `.git` and `.env*` except placeholder-only `.env-example`. Treat `repos/` mirrors as read-only.
+- Choose trusted, non-mutating argument arrays for `check` and `finalCheck`. No shell operators. Only docs or config tasks may use `check: []`. Always supply a nonempty `finalCheck`.
 
-| Tier | Scope |
+| Builder tier | Use for |
 | --- | --- |
-| `scout` | `T0` discovery when repo context is missing, or mid-plan discovery when a later task depends on generated schema/runtime output |
-| `flash-lite` | Mechanical edits, test-only rewrites, single-file updates, docs, config |
-| `flash` | Default for 1-5 files of feature code, UI, wiring, or standard refactors |
-| `flash-max` | Strictly >5 interdependent files (when unsplittable), auth, payments, migrations, concurrency, state machines, or complex types (`"security": true` when auth/payments/crypto/migrations/security) |
-| `sonnet` | Explicit override only for high-ambiguity architectural cores (use sparingly) |
+| `flash-lite` | Mechanical changes, simple styles, test migrations, docs or config |
+| `flash` | Established patterns, usually 1 to 5 files |
+| `flash-max` | First examples, complex types, state machines, concurrency, sensitive work or larger inseparable changes |
+| `sonnet` | Explicit override for ambiguous architectural work |
 
-## Workflow
+Set `security` for auth, payments, crypto, migrations and other security-sensitive changes.
 
-1. **Inspect context:** Read all attached files, snippets, `AGENTS.md`, package manifests, test scripts, schemas, domain rules, and any `.agents/ui/design-system.json` handoff. Note contradictions between requirements and existing code.
-2. **Clarification gate (max 1 turn):** Pause ONLY if non-discoverable product decisions (behavior, breaking APIs, scope) or critical missing repo context (file tree, key interfaces, test runner) block an accurate split. Keep questions brief and numbered; otherwise record minor defaults under `Assumptions` and proceed.
-3. **Coalesce & slice DAG:**
+## Return the plan
 
-   - Merge consecutive passes on the same `>250`-line file unless a behavioral checkpoint requires separation.
-   - Avoid throwaway shims: migrate callers in-task when `<=8` files, or bundle contract + server + callers.
-   - Batch uniform mechanical sweeps and test migrations into one `flash-lite` or `flash` task.
-   - Sort topologically. Declare `needs` whenever a task consumes another's output, even across disjoint files. Keep disjoint tasks independent so `execute-plan` packs clean parallel waves.
-   - Trace every `Upstream contracts` entry to verified existing code or an earlier task's `Contracts produced`.
-   - Anchor `Read first` as `path:start-end` or `path (symbol)` for every file `>250` lines.
-   - Distill `AGENTS.md`, package manager, and test/lint rules into 1-3 lines for `[STATIC PREFIX]`.
-   - **Design System handoff (when `.agents/ui/design-system.json` is present for UI tasks):**
-     - Append the compact `[UI STATIC PREFIX]` (from `node <ui-ds.mjs> prefix --ds <path>` or derived deterministically from the JSON) to `Static prefix conventions` so the orchestrator and every UI worker share cached tokens, DAG paths, glossary, and multi-scope rules without repo discovery.
-     - For each UI `[TASK]` card, include only that task's archetype and `L2`/`L3` contracts (from `node <ui-ds.mjs> slice --ds <path> --archetype <id> --blocks <ids>`) inside `Upstream contracts`; never leak sibling tasks or unrelated contracts.
-     - Wire deterministic UI auditing into UI task `check` or `finalCheck` argv when the `ui-ds.mjs` path is verified in the repo (e.g., `["node", "<verified-path>/ui-ds.mjs", "audit", "<target>", "--ds", ".agents/ui/design-system.json"]`).
-
-4. **Self-audit (mandatory before output):**
-
-   - [ ] All paths, symbols, and argv checks are grounded (or tagged `[VERIFY]` / preceded by `T0` `scout`).
-   - [ ] `needs` forms an acyclic DAG; `id` values are unique (`^[a-z0-9][a-z0-9._-]{0,63}$`).
-   - [ ] All `files` are exact, repo-relative, non-ignored, non-symlink, and exclude `.env*` (except `.env-example`).
-   - [ ] Every task in the JSON manifest maps 1-to-1 to a `[TASK]` card with matching `id`, `files`, and `check`.
-   - [ ] Zero firewall leaks in any `[TASK]` card; all 9 required fields appear in exact order.
-   - [ ] If `design-system.json` was provided, `[UI STATIC PREFIX]` is present and every UI card carries only its scoped archetype + `L2`/`L3` contracts.
-
-5. **Emit output** in the exact structure below.
-
-## Output contract
-
-1. **Overview table:** `ID | Needs | Tier | Security | Files | Check`
-2. **Assumptions & `[VERIFY]` items** (concise bullets).
-3. **Static prefix conventions** (1-3 lines + `[UI STATIC PREFIX]` block when UI Design System handoff applies) + optional **API & Anchor Digest** (`<=40` lines, exact verified signatures/ranges).
-4. **Execution manifest JSON** (ready for `node "$GATE" init "$MANIFEST"`):
+1. Give an overview with `ID | Needs | Tier | Domain | Security | Files | Check`, assumptions and unresolved items. State `final_review` separately (default `auto`, also `always` or `skip`).
+2. Give 1 to 3 lines of global conventions and one `[PREFIX:domain]` per active domain. Include only relevant invariants, examples and verified `pkg@version` mirror paths. Use `global` for shared work.
+3. Emit JSON with a unique plan ID and unique task IDs matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`. Defaults are shown below. Choose `parallel` between 1 and 4.
 
 ```json
 {
-  "id": "{{plan-slug}}",
+  "id": "{{plan-id}}",
   "parallel": 2,
   "commitMode": "per-task",
-  "finalCheck": ["{{bin}}", "{{arg1}}"],
-  "tasks": [
-    {
-      "id": "T1",
-      "title": "{{short imperative goal}}",
-      "needs": [],
-      "files": ["{{src/exact-path.ts}}"],
-      "acceptance": ["{{observable acceptance criterion}}"],
-      "check": ["{{bin}}", "{{scoped-arg}}"],
-      "security": false
-    }
-  ]
+  "finalCheck": ["{{executable}}", "{{argument}}"],
+  "tasks": [{
+    "id": "T1",
+    "title": "{{imperative goal}}",
+    "tier": "flash",
+    "domain": "global",
+    "needs": [],
+    "files": ["{{exact-path}}"],
+    "acceptance": ["{{observable result}}"],
+    "check": ["{{executable}}", "{{argument}}"],
+    "security": false
+  }]
 }
 ```
 
-5. **Firewall-safe `[TASK]` cards** (one per task, 9 fields in exact order):
+4. Emit one nine-line card per task in a single plain-text block. Separate cards with a blank line. Omit plan paths, `.agents/dev/`, task counts and future work. Match IDs and write-sets exactly. Use `None` for empty fields.
 
 ```text
-Task ID: {{T1}}
-Orientation (context only): {{1 firewall-safe sentence}}
-Objective & acceptance criteria: {{exact observable deliverables and edge cases}}
-Upstream contracts: {{exact verified exports, types, paths, UI archetype/block slice, or "None"}}
-Read first: {{exact paths or path:start-end slices}}
-Allowed write-set: {{["src/exact-path.ts"]}}
-Do not touch: {{explicit boundary or "None"}}
+Task ID: T1
+Orientation (context only): {{one sentence}}
+Objective & acceptance criteria: {{outcomes, edge cases and allowed exports}}
+Upstream contracts: {{verified types, paths or producer outputs}}
+Read first: {{paths, ranges and read-only examples}}
+Allowed write-set: ["{{exact-path}}"]
+Do not touch: {{boundaries}}
 Known pitfall: None
-Local check: {{single isolated read-only check command, or "Orchestrator-only"}}
+Local check: {{isolated checks or Orchestrator-only}}
 ```
+
+For files over 250 lines, use `path:start-end` or `path (symbol) [RESOLVE_RANGE]`. Prefer focused tests, file-scoped lint or `node "$CTX" check-ts <files>` for included TypeScript sources. Reserve `Orchestrator-only` for cases without a safe isolated check.
+
+For UI work with `.agents/ui/design-system.json`, put the shared design rules in the UI prefix and only the relevant archetype and L2/L3 contracts in each card. Use the verified `ui-ds.mjs` commands `prefix --ds <path>` and `slice --ds <path> --archetype <id> --blocks <ids>`, or derive both from the JSON. Include `audit <target> --ds <path>` in a check when available.
+
+Before handoff, check coverage, dependencies, card isolation and commands. If the checkout and execute-plan skill are available, set `CTX` to the absolute path of `ctx.mjs` in that skill's scripts directory. From the repository root, run `node "$CTX" validate-plan "$MANIFEST" "$CARDS"` on temporary JSON and plain card files outside the checkout. Omit code fences and headings from both files. Label unresolved plans as drafts.
