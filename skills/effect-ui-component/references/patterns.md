@@ -69,7 +69,7 @@ export const SavePanel = Html.component({
 
 ## Standalone HTML CDN prototype boilerplate (`esm.sh` + Tailwind CSS v4)
 
-Always pin all `effect` subpaths to the exact same version and mount via `BrowserHost.mount`:
+Always pin all `effect` subpaths to the exact same version, pass `(Component, props, container)` to `BrowserHost.mount`, and execute the returned `Layer` via `Layer.launch(...).pipe(Effect.runFork)`. Calling `BrowserHost.mount(...)` directly without `Layer.launch` + `Effect.runFork` produces a blank page.
 
 ```html
 <!doctype html>
@@ -126,15 +126,30 @@ Always pin all `effect` subpaths to the exact same version and mount via `Browse
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">
     <div id="app"></div>
+    <script>
+      const showBootError = (err) => {
+        const root = document.getElementById("app")
+        if (!root || root.childElementCount > 0) return
+        root.innerHTML =
+          '<pre style="margin:24px;padding:16px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font:12px/1.5 monospace;white-space:pre-wrap;border-radius:8px;">' +
+          "Effect UI mount error:\n" +
+          String(err && err.stack ? err.stack : err) +
+          "</pre>"
+      }
+      window.addEventListener("error", (e) => showBootError(e.error || e.message))
+      window.addEventListener("unhandledrejection", (e) => showBootError(e.reason))
+    </script>
     <script type="module">
-      import { Schema } from "effect"
+      import { Effect, Layer, Schema } from "effect"
       import { UiSchema } from "effect/ui"
       import { BrowserHost, Html } from "effect/ui/html"
       import { twMerge } from "tailwind-merge"
 
       const cn = (...xs) => twMerge(xs.filter(Boolean).join(" "))
+
       // Define App component with Html.component(...) and mount:
-      // BrowserHost.mount(document.getElementById("app"), App)
+      // const container = document.getElementById("app")
+      // Layer.launch(BrowserHost.mount(App, {}, container)).pipe(Effect.runFork)
     </script>
   </body>
 </html>
