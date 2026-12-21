@@ -24,34 +24,113 @@ function parseArgs(argv) {
   return opts
 }
 
+function toKebab(str) {
+  return String(str)
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/[^a-zA-Z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase()
+}
+
+function loadDtcgDerived(dsResolved, dsData) {
+  const rel = dsData?.tokensFile
+  if (!rel) return null
+  const candidates = [path.resolve(rel), path.resolve(path.dirname(dsResolved), rel)]
+  const found = candidates.find((p) => fs.existsSync(p))
+  if (!found) return { missing: candidates[0], semanticTokens: [], allowedZIndex: [] }
+
+  const dtcg = JSON.parse(fs.readFileSync(found, "utf8"))
+  const semanticTokens = []
+  const allowedZIndex = []
+
+  const sysColor = dtcg?.sys?.color ?? {}
+  for (const key of Object.keys(sysColor).sort()) {
+    if (key.startsWith("$")) continue
+    const name = toKebab(key)
+    if (name.endsWith("-foreground")) semanticTokens.push(`text-${name}`)
+    else if (name === "border" || name === "input") semanticTokens.push(`border-${name}`)
+    else if (name === "ring") semanticTokens.push("ring-ring")
+    else semanticTokens.push(`bg-${name}`)
+  }
+
+  const sysZ = dtcg?.sys?.zIndex ?? {}
+  for (const key of Object.keys(sysZ).sort()) {
+    if (key.startsWith("$")) continue
+    allowedZIndex.push(`z-${toKebab(key)}`)
+  }
+
+  return { resolved: found, semanticTokens, allowedZIndex }
+}
+
 function loadDs(dsPath) {
   if (!dsPath) return null
   const resolved = path.resolve(dsPath)
   if (!fs.existsSync(resolved)) throw new Error(`Design system file not found: ${resolved}`)
-  return { resolved, data: JSON.parse(fs.readFileSync(resolved, "utf8")) }
+  const data = JSON.parse(fs.readFileSync(resolved, "utf8"))
+  const dtcg = loadDtcgDerived(resolved, data)
+  return { resolved, data, dtcg }
 }
 
-function validateDs(ds) {
+function getEffectiveTokensFile(ds) {
+  return ds?.install?.generatedTokensFile ?? ds?.paths?.tokensFile ?? null
+}
+
+function getEffectiveDarkSelector(ds) {
+  return ds?.install?.darkSelector ?? ds?.theme?.darkSelector ?? '[data-mode="dark"]'
+}
+
+function getEffectiveUiAddCommand(ds) {
+  return ds?.install?.uiAddCommand ?? ds?.paths?.uiAddCommand ?? null
+}
+
+function getEffectiveSemanticTokens(ds, dtcg) {
+  if (dtcg?.semanticTokens?.length) return dtcg.semanticTokens
+  return ds?.theme?.semanticTokens ?? []
+}
+
+function getEffectiveAllowedZIndex(ds, dtcg) {
+  if (dtcg?.allowedZIndex?.length) return dtcg.allowedZIndex
+  return ds?.theme?.allowedZIndex ?? []
+}
+
+function validateDs(ds, dtcg = null) {
   const errors = []
   const warnings = []
   if (!ds || typeof ds !== "object") return { valid: false, errors: ["Root must be a JSON object."], warnings }
-  if (ds.schemaVersion !== "1.0") errors.push('schemaVersion must be "1.0".')
+  if (!["1.0", "2.0"].includes(ds.schemaVersion)) errors.push('schemaVersion must be "2.0" or "1.0".')
   if (typeof ds.project !== "string" || !ds.project.trim()) errors.push("project must be a non-empty string.")
   if (typeof ds.targetBinding !== "string" || !ds.targetBinding.trim()) errors.push("targetBinding must be a non-empty string.")
-  if (!ds.theme || typeof ds.theme !== "object") errors.push("theme object is required.")
   if (!ds.paths || typeof ds.paths !== "object") errors.push("paths object is required.")
 
-  if (ds.paths && !ds.paths.tokensFile) warnings.push("paths.tokensFile is missing; L0a exemption falls back to filename heuristic.")
+  if (ds.schemaVersion === "2.0") {
+    if (!ds.install || typeof ds.install !== "object") errors.push("install object is required in schemaVersion 2.0.")
+    if (dtcg?.missing) errors.push(`Linked tokensFile not found: ${dtcg.missing}`)
+  } else {
+    if (!ds.theme || typeof ds.theme !== "object") errors.push("theme object is required in schemaVersion 1.0.")
+  }
+
+  if (!getEffectiveTokensFile(ds)) warnings.push("No tokensFile configured; L0a exemption falls back to filename heuristic.")
+
   if (!Array.isArray(ds.contracts)) {
     errors.push("contracts must be an array.")
   } else {
+    const knownSymbols = new Set([...(ds.primitives ?? []), ...ds.contracts.map((c) => c?.id).filter(Boolean)])
     for (const [idx, c] of ds.contracts.entries()) {
       if (!c || typeof c.id !== "string" || !c.id.trim()) errors.push(`contracts[${idx}].id is required.`)
       if (!["L2", "L3"].includes(c?.layer)) errors.push(`contracts[${idx}].layer must be "L2" or "L3".`)
       if (typeof c?.path !== "string" || !c.path.trim()) errors.push(`contracts[${idx}].path is required.`)
       if (!Array.isArray(c?.slots)) errors.push(`contracts[${idx}].slots must be an array.`)
+      if (Array.isArray(c?.uses)) {
+        for (const dep of c.uses) {
+          if (!knownSymbols.has(dep)) errors.push(`contracts[${idx}] (${c.id}) unknown dependency in uses: "${dep}".`)
+        }
+      }
+      if (c?.layer === "L3" && Array.isArray(c?.consumers) && c.consumers.length < 2) {
+        warnings.push(`L3 contract "${c.id}" lists fewer than 2 consumers (${c.consumers.length}).`)
+      }
     }
   }
+
   if (ds.glossary !== undefined) {
     if (!Array.isArray(ds.glossary)) {
       errors.push("glossary must be an array.")
@@ -68,15 +147,21 @@ function validateDs(ds) {
   return { valid: errors.length === 0, errors, warnings }
 }
 
-function buildStaticPrefix(ds) {
+function buildStaticPrefix(ds, dtcg = null) {
   const p = ds.paths ?? {}
   const t = ds.theme ?? {}
+  const tokensFile = getEffectiveTokensFile(ds) ?? "tokens.css"
+  const darkSelector = getEffectiveDarkSelector(ds)
+  const uiAddCommand = getEffectiveUiAddCommand(ds)
+  const semanticTokens = getEffectiveSemanticTokens(ds, dtcg)
+  const allowedZIndex = getEffectiveAllowedZIndex(ds, dtcg)
+
   const lines = [
-    `[UI STATIC PREFIX - ${ds.project ?? "project"} (${ds.targetBinding ?? "web-effect-ui"})]`,
-    `DAG: L0a=${p.tokensFile ?? "tokens.css"} | L0b=${p.formattersDir ?? "formatters"} | L1=${p.primitivesDir ?? "src/ui"} | L2=${p.patternsDir ?? "src/patterns"} | L3=${p.domainBlocksDir ?? "src/blocks"} | L4=${p.screensDir ?? "src/screens"}`,
-    `Theme: dark=${t.darkSelector ?? '[data-mode="dark"]'} | z-ladder=${(t.allowedZIndex ?? []).join(",") || "semantic-only"} | default=${t.archetypeDefault ?? "app-workflow"}`,
-    `Tokens: ${(t.semanticTokens ?? []).join(", ") || "semantic-only (no raw hex/palette)"}`,
-    `L1 ready: ${(ds.primitives ?? []).join(", ") || "check src/ui"}${Array.isArray(p.uiAddCommand) ? ` (add: ${p.uiAddCommand.join(" ")})` : ""}`
+    `[UI STATIC PREFIX - ${ds.project ?? "project"} (${ds.targetBinding ?? "web-effect-ui"}) v${ds.schemaVersion ?? "1.0"}]`,
+    `DAG: L0a=${tokensFile}${ds.tokensFile ? ` (src: ${ds.tokensFile})` : ""} | L0b=${p.formattersDir ?? "formatters"} | L1=${p.primitivesDir ?? "src/ui"} | L2=${p.patternsDir ?? "src/patterns"} | L3=${p.domainBlocksDir ?? "src/blocks"} | L4=${p.screensDir ?? "src/screens"}`,
+    `Theme: dark=${darkSelector} | z-ladder=${allowedZIndex.join(",") || "semantic-only"} | default=${t.archetypeDefault ?? "app-workflow"}`,
+    `Tokens: ${semanticTokens.join(", ") || "semantic-only (no raw hex/palette)"}`,
+    `L1 ready: ${(ds.primitives ?? []).join(", ") || "check src/ui"}${Array.isArray(uiAddCommand) ? ` (add: ${uiAddCommand.join(" ")})` : ""}`
   ]
   if (ds.glossary?.length) {
     lines.push(`Glossary: ${ds.glossary.map((g) => `${g.canonical} (!=${g.forbidden.join("/")})`).join(" ; ")}`)
@@ -109,9 +194,17 @@ function buildSlice(ds, archetypeId, blockIds) {
   }
   const contracts = blockIds.length === 0 ? allContracts : blockIds.map((id) => byId.get(id))
   for (const c of contracts) {
-    sections.push(
-      `${c.id} [${c.layer}] (${c.path}) | slots: [${(c.slots ?? []).join(", ")}] | variants: [${(c.variants ?? []).join(", ")}] | invariants: ${(c.invariants ?? []).join("; ")} | out-of-scope: ${(c.nonResponsibilities ?? []).join("; ")}`
-    )
+    const parts = [
+      `${c.id} [${c.layer}] (${c.path})`,
+      `slots: [${(c.slots ?? []).join(", ")}]`,
+      `variants: [${(c.variants ?? []).join(", ")}]`
+    ]
+    if (c.uses?.length) parts.push(`uses: [${c.uses.join(", ")}]`)
+    if (c.events?.length) parts.push(`events: [${c.events.join(", ")}]`)
+    if (c.states?.length) parts.push(`states: [${c.states.join(", ")}]`)
+    parts.push(`invariants: ${(c.invariants ?? []).join("; ")}`)
+    parts.push(`out-of-scope: ${(c.nonResponsibilities ?? []).join("; ")}`)
+    sections.push(parts.join(" | "))
   }
   return {
     archetype: archetypeId ?? null,
@@ -165,20 +258,24 @@ function resolveImportTarget(fileAbs, specifier, dsPaths) {
   return null
 }
 
-function auditTarget(targetPath, ds) {
+function auditTarget(targetPath, loaded) {
+  const ds = loaded?.data ?? null
+  const dtcg = loaded?.dtcg ?? null
   const resolvedTarget = path.resolve(targetPath)
   if (!fs.existsSync(resolvedTarget)) throw new Error(`Target not found: ${resolvedTarget}`)
   const files = collectFiles(resolvedTarget)
   const findings = []
 
   const dsPaths = ds?.paths ?? {}
-  const tokenRel = normDir(dsPaths.tokensFile)
+  const tokenRel = normDir(getEffectiveTokensFile(ds))
+  const allowlist = new Set((ds?.governance?.allowlistPaths ?? []).map(normDir).filter(Boolean))
+  const strictGlossary = Boolean(ds?.governance?.strictGlossary)
   const formattersDir = dsPaths.formattersDir ?? null
   const primitivesDir = dsPaths.primitivesDir ?? null
   const patternsDir = dsPaths.patternsDir ?? null
   const domainBlocksDir = dsPaths.domainBlocksDir ?? null
   const screensDir = dsPaths.screensDir ?? null
-  const allowedZ = new Set(ds?.theme?.allowedZIndex ?? [])
+  const allowedZ = new Set(getEffectiveAllowedZIndex(ds, dtcg))
   const glossary = ds?.glossary ?? []
 
   const baseRules = [
@@ -247,7 +344,7 @@ function auditTarget(targetPath, ds) {
     const ext = path.extname(file)
     const isHtml = ext === ".html"
     const isCode = [".ts", ".tsx", ".js", ".mjs"].includes(ext)
-    const isTokenFile = TOKEN_FILE_RE.test(rel) || (tokenRel !== null && rel === tokenRel)
+    const isTokenFile = TOKEN_FILE_RE.test(rel) || (tokenRel !== null && rel === tokenRel) || allowlist.has(rel)
     const lines = fs.readFileSync(file, "utf8").split(/\r?\n/)
     let inStyle = false
 
@@ -281,7 +378,7 @@ function auditTarget(targetPath, ds) {
               rule: "unregistered-z-index",
               severity: "error",
               match: zm[0],
-              message: `z-index ${zm[0]} outside design-system.json allowedZIndex.`
+              message: `z-index ${zm[0]} outside design-system allowedZIndex.`
             })
           }
         }
@@ -312,7 +409,7 @@ function auditTarget(targetPath, ds) {
                   file: rel,
                   line: i + 1,
                   rule: "forbidden-glossary-term",
-                  severity: "warning",
+                  severity: strictGlossary ? "error" : "warning",
                   match: bad,
                   message: `Use canonical term "${entry.canonical}" instead of "${bad}".`
                 })
@@ -343,7 +440,7 @@ function auditTarget(targetPath, ds) {
 
   const errors = findings.filter((f) => f.severity === "error").length
   const warnings = findings.filter((f) => f.severity === "warning").length
-  return { target: resolvedTarget, dsLoaded: Boolean(ds), filesScanned: files.length, errors, warnings, findings }
+  return { target: resolvedTarget, dsLoaded: Boolean(ds), schemaVersion: ds?.schemaVersion ?? null, filesScanned: files.length, errors, warnings, findings }
 }
 
 try {
@@ -351,16 +448,16 @@ try {
   if (opts.cmd === "validate") {
     const loaded = loadDs(opts.ds)
     if (!loaded) throw new Error("--ds <path> is required for validate")
-    const result = validateDs(loaded.data)
-    process.stdout.write(`${JSON.stringify({ ds: loaded.resolved, ...result }, null, 2)}\n`)
+    const result = validateDs(loaded.data, loaded.dtcg)
+    process.stdout.write(`${JSON.stringify({ ds: loaded.resolved, dtcg: loaded.dtcg?.resolved ?? null, ...result }, null, 2)}\n`)
     process.exit(result.valid ? 0 : 1)
   }
   if (opts.cmd === "prefix") {
     const loaded = loadDs(opts.ds)
     if (!loaded) throw new Error("--ds <path> is required for prefix")
-    const check = validateDs(loaded.data)
+    const check = validateDs(loaded.data, loaded.dtcg)
     if (!check.valid) throw new Error(`Invalid design-system.json: ${check.errors.join(" ")}`)
-    const prefix = buildStaticPrefix(loaded.data)
+    const prefix = buildStaticPrefix(loaded.data, loaded.dtcg)
     process.stdout.write(`${JSON.stringify({ ds: loaded.resolved, lineCount: prefix.split("\n").length, prefix }, null, 2)}\n`)
     process.exit(0)
   }
@@ -374,7 +471,7 @@ try {
   if (opts.cmd === "audit") {
     const target = opts.positional[0] ?? "."
     const loaded = loadDs(opts.ds)
-    const report = auditTarget(target, loaded?.data ?? null)
+    const report = auditTarget(target, loaded)
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
     process.exit(report.errors > 0 ? 1 : 0)
   }

@@ -5,14 +5,14 @@
 - Emit a single self-contained `.html` file with zero build step.
 - **Interactive visual preview (MANDATORY when available):** Whenever the active host provides an interactive web preview/canvas, render the prototype immediately so the user can inspect it visually alongside the full self-contained `.html` code.
 - In CLI/repo hosts without an inline preview canvas, write the `.html` file and remind the user to serve it via a local static server (`npx serve .` or `python3 -m http.server`) if browser `file://` CORS blocks ES modules.
-- If a `design-system.json` handoff is present, inject its `theme.cdnVars.light` and `theme.cdnVars.dark` into `<style type="text/tailwindcss">` instead of using fallback tokens.
+- If a `design-system.json` handoff is present, inject the compiled CSS from `node scripts/ds-sync.mjs cdn --ds .agents/ui/design-system.json` (or legacy `theme.cdnVars.light`/`dark` in v1.0) into `<style type="text/tailwindcss">` instead of using fallback tokens.
 
 ## 2. JS-Mode Gotchas
 
 - **Plain ESM JS only:** Zero TypeScript type annotations and zero JSX.
 - **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances.
 - **Omit `undefined` keys:** Never pass `{ key: undefined }` inside kit option objects in plain JS; conditionally include optional keys or spread `{}` instead.
-- **Tokens & viewport:** Define `effectcn` semantic tokens in `<style type="text/tailwindcss">` + `@theme inline`, support `data-mode="light"` / `data-mode="dark"` with synced `color-scheme`, and use `min-h-dvh` on `<body>`.
+- **Tokens & viewport:** Define semantic tokens in `<style type="text/tailwindcss">` + `@theme inline` (OKLCH preferred), support `data-mode="light"` / `data-mode="dark"` with synced `color-scheme`, and use `min-h-dvh` on `<body>`.
 
 ## 3. Runnable Boilerplate
 
@@ -27,38 +27,34 @@
     <style type="text/tailwindcss">
       :root {
         color-scheme: light;
-        --background: #f8fafc;
-        --foreground: #0f172a;
-        --card: #ffffff;
-        --card-foreground: #0f172a;
-        --muted: #f1f5f9;
-        --muted-foreground: #64748b;
-        --border: #e2e8f0;
-        --input: #cbd5e1;
-        --brand: #0f172a;
-        --brand-foreground: #ffffff;
-        --brand-soft: #e2e8f0;
-        --brand-wash: #f1f5f9;
-        --destructive: #dc2626;
-        --destructive-foreground: #ffffff;
+        --background: oklch(0.985 0.002 247);
+        --foreground: oklch(0.18 0.015 260);
+        --card: oklch(1 0 0);
+        --card-foreground: oklch(0.18 0.015 260);
+        --muted: oklch(0.955 0.004 247);
+        --muted-foreground: oklch(0.45 0.015 260);
+        --border: oklch(0.86 0.008 247);
+        --input: oklch(0.86 0.008 247);
+        --primary: oklch(0.42 0.14 255);
+        --primary-foreground: oklch(0.985 0.002 247);
+        --destructive: oklch(0.48 0.19 25);
+        --destructive-foreground: oklch(0.985 0.002 247);
       }
 
       [data-mode="dark"] {
         color-scheme: dark;
-        --background: #0b1120;
-        --foreground: #f8fafc;
-        --card: #111827;
-        --card-foreground: #f8fafc;
-        --muted: #1e293b;
-        --muted-foreground: #94a3b8;
-        --border: #1f2937;
-        --input: #334155;
-        --brand: #f8fafc;
-        --brand-foreground: #0f172a;
-        --brand-soft: #1e293b;
-        --brand-wash: #111827;
-        --destructive: #ef4444;
-        --destructive-foreground: #ffffff;
+        --background: oklch(0.145 0.012 260);
+        --foreground: oklch(0.985 0.002 247);
+        --card: oklch(0.19 0.014 260);
+        --card-foreground: oklch(0.985 0.002 247);
+        --muted: oklch(0.24 0.014 260);
+        --muted-foreground: oklch(0.73 0.012 250);
+        --border: oklch(0.28 0.014 260);
+        --input: oklch(0.28 0.014 260);
+        --primary: oklch(0.72 0.13 255);
+        --primary-foreground: oklch(0.145 0.012 260);
+        --destructive: oklch(0.64 0.17 25);
+        --destructive-foreground: oklch(0.14 0.02 25);
       }
 
       @theme inline {
@@ -70,10 +66,8 @@
         --color-muted-foreground: var(--muted-foreground);
         --color-border: var(--border);
         --color-input: var(--input);
-        --color-brand: var(--brand);
-        --color-brand-foreground: var(--brand-foreground);
-        --color-brand-soft: var(--brand-soft);
-        --color-brand-wash: var(--brand-wash);
+        --color-primary: var(--primary);
+        --color-primary-foreground: var(--primary-foreground);
         --color-destructive: var(--destructive);
         --color-destructive-foreground: var(--destructive-foreground);
       }
@@ -120,7 +114,7 @@
                 h.span.class("text-sm text-muted-foreground tabular-nums").children(`Count: ${model.count}`),
                 h.button
                   .attr("type", "button")
-                  .class(cn("rounded-md bg-brand px-3 py-2 text-sm font-medium text-brand-foreground"))
+                  .class(cn("rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"))
                   .on("click", Message.ClickedIncrement())
                   .children("Add item")
               )

@@ -16,7 +16,7 @@
 
 - Size in `rem`, max 2-3 weights.
 - Tight display (`line-height: 1.05-1.2`, `text-wrap: balance`); airy body (`line-height: 1.5-1.6`, `45-75ch`, `text-wrap: pretty`).
-- Use real typographic punctuation in user-facing UI copy: curly quotes (“ ”), em-dash (—), and real ellipsis (…).
+- Use real typographic punctuation in user-facing UI copy: curly quotes (`“ ”`), em-dash (`—`), and real ellipsis (`…`).
 - Drop self-evident labels (dates, emails, currencies). Keep all `Intl` formatting, status-to-tone maps, and canonical domain copy in `L0b` formatters/glossary; never duplicate inline in `L4` or put UI copy inside domain packages.
 - **Geometry & icons:** Enforce concentric radii (`r_in = max(0, r_out - padding)`), one icon family with consistent stroke weight, `currentColor`, and `aria-hidden="true"` when paired with visible text.
 

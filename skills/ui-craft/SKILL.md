@@ -1,8 +1,7 @@
 ---
 name: ui-craft
-description: Design, build, refactor, and polish production Effect UI interfaces (effect/ui, effect/ui/html, effect/ui/kit, effectcn, Tailwind CSS v4) and runnable single-file HTML CDN prototypes, optionally seeded from a design-system.json handoff. Use when creating or polishing components, wrappers, forms, dialogs, tables, dashboards, screens, responsive layouts, or interactive CDN previews. Do not use for React or Vue components, pure design-system architecture specs without code (use design-system-spec), or backend-only Effect services.
+description: "Build, refactor, and polish Effect UI components, views, and HTML CDN prototypes with Tailwind v4 and effectcn. Use when coding UI screens, forms, tables, dashboards, or previews (\"build UI component\", \"polish screen\", \"HTML prototype\"). Do not use for React/Vue, architecture-only design system specs, or backend services."
 ---
-
 # UI Craft (Effect UI)
 
 ```text
@@ -15,7 +14,7 @@ Resolve UI ground truth before writing code. Never invent parallel tokens, dupli
 
 | Context available | Required action |
 | --- | --- |
-| **`design-system.json` provided** (attached, explicit path, or `.agents/ui/design-system.json`) | **Skip repo discovery.** Load tokens, `L0a`-`L4` paths, glossary, `multiScope`, archetypes, and `L2`/`L3` contracts from the JSON (or run `node scripts/ui-ds.mjs prefix --ds <path>`). In HTML CDN mode, inject `theme.cdnVars`. |
+| **`design-system.json` (v2.0 or v1.0) provided** (attached, explicit path, or `.agents/ui/design-system.json`) | **Skip repo discovery.** Load tokens (derived from linked `tokens.dtcg.json` in v2), `L0a`-`L4` paths, glossary, `multiScope`, archetypes, and `L2`/`L3` graph contracts (`node scripts/ui-ds.mjs prefix --ds <path>`). Ensure CSS tokens are compiled via `ds-sync.mjs apply` (or inject `ds-sync.mjs cdn` CSS in HTML CDN mode). |
 | **`[UI STATIC PREFIX]` + slice injected** (worker under `execute-plan`) | **Skip discovery and stay inside write-set.** Follow the injected prefix and `Upstream contracts` strictly. |
 | **No Design System handoff** (ad-hoc task) | Inspect `L0a` tokens, `src/ui` (`#ui/*`), and 1-2 sibling screens before coding. |
 
@@ -42,6 +41,7 @@ Load only the references required for the active task:
 | [references/effect-ui-patterns.md](references/effect-ui-patterns.md) | Writing or refactoring Effect UI `.ts` code (L1-L4), TEA state, `Command`/`Subscription`, forms, or tests |
 | [references/resilience-and-states.md](references/resilience-and-states.md) | Wiring async queries, mutations, errors, high-stakes flows (payments/signatures), destructive actions, or multi-scope screens |
 | [references/standalone-cdn-prototype.md](references/standalone-cdn-prototype.md) | Building a single-file HTML/CDN interactive preview |
+| [references/ui-ds-script.md](references/ui-ds-script.md) | Bootstrapping or referencing the zero-dep `ui-ds.mjs` CLI (`validate`, `prefix`, `slice`, `audit`) and its `node:test` suite |
 
 ## 1. 5-Layer DAG & 4-Level Reuse Ladder
 
@@ -49,7 +49,7 @@ Load only the references required for the active task:
 
 | Layer | Responsibility | Allowed imports |
 | --- | --- | --- |
-| `L0a` Tokens | CSS semantic tokens (`tokens.css`/`globals.css`), themes, closed `z-index` ladder | None |
+| `L0a` Tokens | Compiled CSS semantic tokens (`tokens.css` from `.agents/ui/tokens.dtcg.json`), themes, closed `z-index` ladder | None |
 | `L0b` Foundations | Pure `Intl` formatters, status-to-tone maps, closed copy glossary | `L0a` types |
 | `L1` Primitives | Styled `effect/ui/kit` wrappers in `src/ui` (`#ui/*`); zero domain nouns | `L0` |
 | `L2` Patterns & Layouts | Domain-agnostic containers (`AppShell`, `PageHeader`, `DataTable`, `FilterBar`, `EmptyState`, `ErrorCard`, `ConfirmDialog`) | `L0-L1` |
@@ -59,7 +59,7 @@ Load only the references required for the active task:
 **Component reuse ladder (start at the lowest level that fits):**
 
 1. Reuse existing `src/ui` (`#ui/*`) component. Fix sizing, contrast, focus, or tap-target bugs at the source; never patch at call sites.
-2. Install missing `effectcn` primitive via the repo's `ui:add` command (from `design-system.json` or `package.json`).
+2. Install missing `effectcn` primitive via `install.uiAddCommand` (from `design-system.json` or `package.json`).
 3. **L1 Stateless helper:** Pure `(h, ...)` function with generic `<M, C extends View.Children<M>>` for display/layout.
 4. **L2 Kit wrapper:** Styled `effect/ui/kit` wrapper (`...Variants`, `Component.Headless.Parts<typeof Kit>`, `options.element`, `data-*` states).
 5. **L3 Stateful `Html.component`:** Only for local state, `Command`s, `Subscription`s, lazy loading, or isolated failure boundaries (add a 1-line comment if hand-building a kit equivalent).
@@ -71,7 +71,7 @@ Load only the references required for the active task:
 
 - **Effect UI & TEA:** No JSX (chained `h` builders only). No direct `fetch`, `setTimeout`, `localStorage`, `document.querySelector`, or module-level `let` in UI/update; route effects via injected `Layer`-backed `Command`/`Subscription` and focus via `Html.ref` + `HtmlCommand`. Props down, `$.emit` events up (zero `Got*` wrappers or `Noop` messages). Attach `.key(...)` to every mapped or conditionally swapped child.
 - **Model & pending state:** `Schema.Option` (zero `NullOr`/optional fields in `Model`), `Schema.Redacted` for secrets, one `UiSchema.TaggedEnum` for exclusive overlays/modes, `$.evolve`, `Match.tagsExhaustive`, and `h.isRunning(Cmd)` (zero `isLoading`/`isOpen` booleans).
-- **Tokens & theme isolation:** Semantic tokens only (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-brand`, `bg-destructive`). **Theme != Role:** light/dark mode is strictly a user/a11y preference; distinguish privileged roles with a persistent structural cue (header banner/badge).
+- **Tokens & theme isolation:** Semantic tokens only (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `bg-destructive`). **Theme != Role:** light/dark mode is strictly a user/a11y preference; distinguish privileged roles with a persistent structural cue (header banner/badge).
 - **A11y & semantics:** Native `<button>` and `<a href>` only (zero clickable `div`/`span`). Delegate ARIA, roving `tabindex`, focus traps, LIFO `Escape`, and focus restore to `effect/ui/kit`. Preserve focus on loading actions (`disabled: true`, `focusableWhenDisabled: true`, `aria-busy="true"`).
 - **Anti-slop:** Never ship purple/indigo SaaS gradients, neon glows, fake glassmorphism, hero banners in app screens, badge confetti, emojis as UI icons, nested cards, borders on every element, generic CTAs (`"Submit"`/`"OK"`/`"Click here"`), placeholders as labels, `"N/A"`/`"None"` filler (use typographic em-dash or omit), or stacked modals.
 
@@ -79,7 +79,7 @@ Load only the references required for the active task:
 
 Run before marking UI work complete:
 
-1. **Static UI audit (when shell is available):** `node scripts/ui-ds.mjs audit <target-path> [--ds <design-system.json>]`. Resolve all `error` findings (raw hex/palette colors, unregistered/arbitrary `z-*`, `100vh`, direct I/O, `document.querySelector`, inline formatters outside `L0b`, upward DAG imports).
+1. **Static UI audit (when shell is available):** `node scripts/ui-ds.mjs audit <target-path> [--ds <design-system.json>]` (script source in [references/ui-ds-script.md](references/ui-ds-script.md)). Resolve all `error` findings (raw hex/palette colors, unregistered/arbitrary `z-*`, `100vh`, direct I/O, `document.querySelector`, inline formatters outside `L0b`, upward DAG imports).
 2. **Type & behavior tests (Project TS):** Run repo typecheck (`tsgo`/`tsc`) and `Story`/`Scene`/`HtmlPlay` tests covering state transitions, errors, and concurrent command races.
 3. **Viewport & a11y sweep:** Verify `390px`, `768px`, and `1280px` (`scrollWidth <= clientWidth`), light & dark modes, `200%` text zoom, keyboard-only navigation + focus restoration, and all 4 data shapes (empty, sparse, dense, extreme unbroken strings).
 4. **Squint test:** Blur focus. Primary action, reading hierarchy, and surface separation must remain obvious without relying on borders or color alone.
