@@ -371,8 +371,8 @@ function validateManifest(dsData) {
   if (!dsData || typeof dsData !== "object") {
     return { errors: ["design-system.json root must be an object."], warnings }
   }
-  if (!["1.0", "2.0"].includes(dsData.schemaVersion)) {
-    errors.push('schemaVersion must be "2.0" (or legacy "1.0").')
+  if (dsData.schemaVersion !== "2.0") {
+    errors.push('schemaVersion must be "2.0".')
   }
   if (typeof dsData.project !== "string" || !dsData.project.trim()) {
     errors.push("project must be a non-empty string.")
@@ -380,17 +380,18 @@ function validateManifest(dsData) {
   if (typeof dsData.targetBinding !== "string" || !dsData.targetBinding.trim()) {
     errors.push("targetBinding must be a non-empty string.")
   }
-  if (dsData.schemaVersion === "2.0") {
-    if (!dsData.install || typeof dsData.install !== "object") {
-      errors.push("install object is required in schemaVersion 2.0.")
-    } else {
-      const adapter = dsData.install.targetAdapter
-      if (!["tailwind-v4-shadcn", "tailwind-v4", "dtcg-native"].includes(adapter)) {
-        errors.push(`install.targetAdapter must be "tailwind-v4-shadcn", "tailwind-v4", or "dtcg-native".`)
-      }
-      if (adapter !== "dtcg-native" && !dsData.install.generatedTokensFile) {
-        errors.push("install.generatedTokensFile is required for CSS target adapters.")
-      }
+  if (typeof dsData.tokensFile !== "string" || !dsData.tokensFile.trim()) {
+    errors.push("tokensFile must be a non-empty string pointing to tokens.dtcg.json.")
+  }
+  if (!dsData.install || typeof dsData.install !== "object") {
+    errors.push("install object is required.")
+  } else {
+    const adapter = dsData.install.targetAdapter
+    if (!["tailwind-v4-shadcn", "tailwind-v4", "dtcg-native"].includes(adapter)) {
+      errors.push(`install.targetAdapter must be "tailwind-v4-shadcn", "tailwind-v4", or "dtcg-native".`)
+    }
+    if (adapter !== "dtcg-native" && !dsData.install.generatedTokensFile) {
+      errors.push("install.generatedTokensFile is required for CSS target adapters.")
     }
   }
 
@@ -432,7 +433,7 @@ function cssVarRefOrVal(tokenMap, tokenPath, mode, resolved) {
 }
 
 function compileTailwindV4Css(tokenMap, resolved, dsData, { selfContained = false } = {}) {
-  const darkSelector = dsData?.install?.darkSelector ?? dsData?.theme?.darkSelector ?? '.dark, [data-mode="dark"]'
+  const darkSelector = dsData?.install?.darkSelector ?? '.dark, [data-mode="dark"]'
   const refLines = []
   const lightLines = []
   const darkLines = []
@@ -606,7 +607,7 @@ function ensureCssImport(cssEntryPath, generatedTokensPath, dryRun) {
 function syncPrimitives(dsData, dryRun) {
   const primitives = dsData?.primitives ?? []
   const primitivesDir = dsData?.paths?.primitivesDir
-  const uiAddCommand = dsData?.install?.uiAddCommand ?? dsData?.paths?.uiAddCommand
+  const uiAddCommand = dsData?.install?.uiAddCommand
   if (!primitives.length || !primitivesDir || !Array.isArray(uiAddCommand) || uiAddCommand.length === 0) {
     return { skipped: true, reason: "No primitives, primitivesDir, or uiAddCommand configured." }
   }

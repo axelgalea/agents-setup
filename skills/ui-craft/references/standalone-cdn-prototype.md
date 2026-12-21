@@ -5,7 +5,7 @@
 - Emit a single self-contained `.html` file with zero build step.
 - **Interactive visual preview (MANDATORY when available):** Whenever the active host provides an interactive web preview/canvas, render the prototype immediately so the user can inspect it visually alongside the full self-contained `.html` code.
 - In CLI/repo hosts without an inline preview canvas, write the `.html` file and remind the user to serve it via a local static server (`npx serve .` or `python3 -m http.server`) if browser `file://` CORS blocks ES modules.
-- If a `design-system.json` handoff is present, inject the compiled CSS from `node scripts/ds-sync.mjs cdn --ds .agents/ui/design-system.json` (or legacy `theme.cdnVars.light`/`dark` in v1.0) into `<style type="text/tailwindcss">` instead of using fallback tokens.
+- If a `design-system.json` handoff is present, inject the compiled CSS from `node scripts/ds-sync.mjs cdn --ds .agents/ui/design-system.json` into `<style type="text/tailwindcss">` instead of using fallback tokens.
 
 ## 2. JS-Mode Gotchas
 

@@ -41,9 +41,9 @@ El diseño ocurre en JSON estructurado; el CSS se **compila**, nunca se edita a 
 | **`.agents/ui/design-system.json`** | Orquestadores (`create-plan`), workers (`ui-craft`), auditor (`ui-ds.mjs`) | **Manifiesto Agéntico v2.0** | Es un grafo liviano y consultable: rutas de capas, cómo instalar CSS (`install`), glosario cerrado, arquetipos, contratos `L2`/`L3` (`uses`, `consumers`, `slots`, `events`, `states`) y reglas de gobernanza. |
 | **`.agents/ui/SPEC.md`** *(opcional)* | Humanos / Stakeholders / PRs | Markdown | Documentación narrativa, decisiones de arquitectura y matriz de roles para revisión humana. |
 
-### Por qué `design-system.json` v2 funciona como un grafo y no una lista plana
+### Por qué `design-system.json` funciona como un grafo y no una lista plana
 
-En v1, los contratos eran tarjetas aisladas. En v2, cada contrato `L2`/`L3` declara:
+En lugar de listas planas de componentes, cada contrato `L2`/`L3` declara explícitamente sus relaciones:
 - `uses`: qué primitivos `L1` o patrones `L2` compone.
 - `consumers`: qué pantallas `L4` lo consumen.
 - `slots` y `variants`: la superficie pública cerrada (adiós boolean soup tipo `isCompact`, `hasFooter`, `isHomePreview`).

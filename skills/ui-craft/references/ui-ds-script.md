@@ -1,6 +1,6 @@
 # Deterministic Design System CLI (`scripts/ui-ds.mjs`)
 
-Zero-dependency Node ESM script that validates `.agents/ui/design-system.json` (supports **v2.0** with linked W3C DTCG `tokens.dtcg.json` AND backward-compatible **v1.0**), projects a byte-identical `[UI STATIC PREFIX]`, slices per-task `Upstream contracts`, and runs mechanical UI audits emitting pure JSON on `stdout`.
+Zero-dependency Node ESM script that validates `.agents/ui/design-system.json` (v2.0) + linked W3C DTCG `.agents/ui/tokens.dtcg.json`, projects a byte-identical `[UI STATIC PREFIX]`, slices per-task `Upstream contracts`, and runs mechanical UI audits emitting pure JSON on `stdout`.
 
 ## CLI Usage
 
@@ -50,7 +50,9 @@ function toKebab(str) {
 
 function loadDtcgDerived(dsResolved, dsData) {
   const rel = dsData?.tokensFile
-  if (!rel) return null
+  if (typeof rel !== "string" || !rel.trim()) {
+    return { missing: "(tokensFile not set)", semanticTokens: [], allowedZIndex: [] }
+  }
   const candidates = [path.resolve(rel), path.resolve(path.dirname(dsResolved), rel)]
   const found = candidates.find((p) => fs.existsSync(p))
   if (!found) return { missing: candidates[0], semanticTokens: [], allowedZIndex: [] }
@@ -87,45 +89,21 @@ function loadDs(dsPath) {
   return { resolved, data, dtcg }
 }
 
-function getEffectiveTokensFile(ds) {
-  return ds?.install?.generatedTokensFile ?? ds?.paths?.tokensFile ?? null
-}
-
-function getEffectiveDarkSelector(ds) {
-  return ds?.install?.darkSelector ?? ds?.theme?.darkSelector ?? '[data-mode="dark"]'
-}
-
-function getEffectiveUiAddCommand(ds) {
-  return ds?.install?.uiAddCommand ?? ds?.paths?.uiAddCommand ?? null
-}
-
-function getEffectiveSemanticTokens(ds, dtcg) {
-  if (dtcg?.semanticTokens?.length) return dtcg.semanticTokens
-  return ds?.theme?.semanticTokens ?? []
-}
-
-function getEffectiveAllowedZIndex(ds, dtcg) {
-  if (dtcg?.allowedZIndex?.length) return dtcg.allowedZIndex
-  return ds?.theme?.allowedZIndex ?? []
-}
-
-function validateDs(ds, dtcg = null) {
+function validateDs(ds, dtcg) {
   const errors = []
   const warnings = []
   if (!ds || typeof ds !== "object") return { valid: false, errors: ["Root must be a JSON object."], warnings }
-  if (!["1.0", "2.0"].includes(ds.schemaVersion)) errors.push('schemaVersion must be "2.0" or "1.0".')
+  if (ds.schemaVersion !== "2.0") errors.push('schemaVersion must be "2.0".')
   if (typeof ds.project !== "string" || !ds.project.trim()) errors.push("project must be a non-empty string.")
   if (typeof ds.targetBinding !== "string" || !ds.targetBinding.trim()) errors.push("targetBinding must be a non-empty string.")
-  if (!ds.paths || typeof ds.paths !== "object") errors.push("paths object is required.")
-
-  if (ds.schemaVersion === "2.0") {
-    if (!ds.install || typeof ds.install !== "object") errors.push("install object is required in schemaVersion 2.0.")
-    if (dtcg?.missing) errors.push(`Linked tokensFile not found: ${dtcg.missing}`)
-  } else {
-    if (!ds.theme || typeof ds.theme !== "object") errors.push("theme object is required in schemaVersion 1.0.")
+  if (typeof ds.tokensFile !== "string" || !ds.tokensFile.trim()) errors.push("tokensFile is required.")
+  if (dtcg?.missing) errors.push(`Linked tokensFile not found: ${dtcg.missing}`)
+  if (!ds.install || typeof ds.install !== "object") {
+    errors.push("install object is required.")
+  } else if (ds.install.targetAdapter !== "dtcg-native" && !ds.install.generatedTokensFile) {
+    errors.push("install.generatedTokensFile is required for CSS target adapters.")
   }
-
-  if (!getEffectiveTokensFile(ds)) warnings.push("No tokensFile configured; L0a exemption falls back to filename heuristic.")
+  if (!ds.paths || typeof ds.paths !== "object") errors.push("paths object is required.")
 
   if (!Array.isArray(ds.contracts)) {
     errors.push("contracts must be an array.")
@@ -163,18 +141,19 @@ function validateDs(ds, dtcg = null) {
   return { valid: errors.length === 0, errors, warnings }
 }
 
-function buildStaticPrefix(ds, dtcg = null) {
+function buildStaticPrefix(ds, dtcg) {
   const p = ds.paths ?? {}
   const t = ds.theme ?? {}
-  const tokensFile = getEffectiveTokensFile(ds) ?? "tokens.css"
-  const darkSelector = getEffectiveDarkSelector(ds)
-  const uiAddCommand = getEffectiveUiAddCommand(ds)
-  const semanticTokens = getEffectiveSemanticTokens(ds, dtcg)
-  const allowedZIndex = getEffectiveAllowedZIndex(ds, dtcg)
+  const inst = ds.install ?? {}
+  const tokensFile = inst.generatedTokensFile ?? "tokens.css"
+  const darkSelector = inst.darkSelector ?? '.dark, [data-mode="dark"]'
+  const uiAddCommand = inst.uiAddCommand
+  const semanticTokens = dtcg?.semanticTokens ?? []
+  const allowedZIndex = dtcg?.allowedZIndex ?? []
 
   const lines = [
-    `[UI STATIC PREFIX - ${ds.project ?? "project"} (${ds.targetBinding ?? "web-effect-ui"}) v${ds.schemaVersion ?? "1.0"}]`,
-    `DAG: L0a=${tokensFile}${ds.tokensFile ? ` (src: ${ds.tokensFile})` : ""} | L0b=${p.formattersDir ?? "formatters"} | L1=${p.primitivesDir ?? "src/ui"} | L2=${p.patternsDir ?? "src/patterns"} | L3=${p.domainBlocksDir ?? "src/blocks"} | L4=${p.screensDir ?? "src/screens"}`,
+    `[UI STATIC PREFIX - ${ds.project} (${ds.targetBinding}) v2.0]`,
+    `DAG: L0a=${tokensFile} (src: ${ds.tokensFile}) | L0b=${p.formattersDir ?? "formatters"} | L1=${p.primitivesDir ?? "src/ui"} | L2=${p.patternsDir ?? "src/patterns"} | L3=${p.domainBlocksDir ?? "src/blocks"} | L4=${p.screensDir ?? "src/screens"}`,
     `Theme: dark=${darkSelector} | z-ladder=${allowedZIndex.join(",") || "semantic-only"} | default=${t.archetypeDefault ?? "app-workflow"}`,
     `Tokens: ${semanticTokens.join(", ") || "semantic-only (no raw hex/palette)"}`,
     `L1 ready: ${(ds.primitives ?? []).join(", ") || "check src/ui"}${Array.isArray(uiAddCommand) ? ` (add: ${uiAddCommand.join(" ")})` : ""}`
@@ -283,7 +262,7 @@ function auditTarget(targetPath, loaded) {
   const findings = []
 
   const dsPaths = ds?.paths ?? {}
-  const tokenRel = normDir(getEffectiveTokensFile(ds))
+  const tokenRel = normDir(ds?.install?.generatedTokensFile ?? null)
   const allowlist = new Set((ds?.governance?.allowlistPaths ?? []).map(normDir).filter(Boolean))
   const strictGlossary = Boolean(ds?.governance?.strictGlossary)
   const formattersDir = dsPaths.formattersDir ?? null
@@ -291,7 +270,7 @@ function auditTarget(targetPath, loaded) {
   const patternsDir = dsPaths.patternsDir ?? null
   const domainBlocksDir = dsPaths.domainBlocksDir ?? null
   const screensDir = dsPaths.screensDir ?? null
-  const allowedZ = new Set(getEffectiveAllowedZIndex(ds, dtcg))
+  const allowedZ = new Set(dtcg?.allowedZIndex ?? [])
   const glossary = ds?.glossary ?? []
 
   const baseRules = [
@@ -527,7 +506,7 @@ function runCli(args, cwd) {
   }
 }
 
-function makeFixture(version = "2.0") {
+function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ui-ds-test-"))
   fs.mkdirSync(path.join(dir, ".agents/ui"), { recursive: true })
   fs.mkdirSync(path.join(dir, "src/styles"), { recursive: true })
@@ -537,108 +516,70 @@ function makeFixture(version = "2.0") {
   fs.mkdirSync(path.join(dir, "src/blocks"), { recursive: true })
   fs.mkdirSync(path.join(dir, "src/screens"), { recursive: true })
 
-  if (version === "2.0") {
-    const dtcg = {
-      sys: {
-        color: {
-          background: { $type: "color", $value: "oklch(0.985 0.002 247)" },
-          foreground: { $type: "color", $value: "oklch(0.18 0.015 260)" },
-          primary: { $type: "color", $value: "oklch(0.42 0.14 255)" }
-        },
-        zIndex: {
-          base: { $type: "number", $value: 0 },
-          modal: { $type: "number", $value: 40 }
-        }
+  const dtcg = {
+    sys: {
+      color: {
+        background: { $type: "color", $value: "oklch(0.985 0.002 247)" },
+        foreground: { $type: "color", $value: "oklch(0.18 0.015 260)" },
+        primary: { $type: "color", $value: "oklch(0.42 0.14 255)" }
+      },
+      zIndex: {
+        base: { $type: "number", $value: 0 },
+        modal: { $type: "number", $value: 40 }
       }
     }
-    fs.writeFileSync(path.join(dir, ".agents/ui/tokens.dtcg.json"), JSON.stringify(dtcg, null, 2))
   }
+  fs.writeFileSync(path.join(dir, ".agents/ui/tokens.dtcg.json"), JSON.stringify(dtcg, null, 2))
 
-  const ds =
-    version === "2.0"
-      ? {
-          schemaVersion: "2.0",
-          project: "demo-app",
-          targetBinding: "web-effect-ui",
-          tokensFile: ".agents/ui/tokens.dtcg.json",
-          install: {
-            targetAdapter: "tailwind-v4-shadcn",
-            cssEntry: "src/styles/globals.css",
-            generatedTokensFile: "src/styles/tokens.css",
-            darkSelector: '.dark, [data-mode="dark"]',
-            uiAddCommand: ["pnpm", "ui:add"]
-          },
-          theme: { archetypeDefault: "app-workflow" },
-          paths: {
-            formattersDir: "src/lib/formatters",
-            primitivesDir: "src/ui",
-            patternsDir: "src/patterns",
-            domainBlocksDir: "src/blocks",
-            screensDir: "src/screens"
-          },
-          primitives: ["Button", "Dialog"],
-          glossary: [{ canonical: "Oficio", forbidden: ["Ticket"] }],
-          multiScope: {
-            enabled: true,
-            scopeNoun: "Cuerpo",
-            contextBanner: "ScopeLockBanner",
-            roleCue: "HeaderRoleBadge",
-            highStakesFlows: ["sign-oficio"]
-          },
-          archetypes: {
-            "list-catalog": { layout: "PageHeader + DataTable", urlState: ["q", "page"] }
-          },
-          contracts: [
-            {
-              id: "OficioCard",
-              layer: "L3",
-              path: "src/blocks/oficio-card.ts",
-              uses: ["Button"],
-              consumers: ["ListScreen", "OverviewScreen"],
-              slots: ["title", "badges"],
-              variants: ["compact"],
-              events: ["OnSelect"],
-              states: ["ready", "loading"],
-              invariants: ["No mutations"],
-              nonResponsibilities: ["Routing"]
-            }
-          ],
-          governance: { strictGlossary: true, allowlistPaths: ["src/styles/tokens.css"] }
-        }
-      : {
-          schemaVersion: "1.0",
-          project: "demo-app",
-          targetBinding: "web-effect-ui",
-          theme: {
-            darkSelector: '[data-mode="dark"]',
-            archetypeDefault: "app-workflow",
-            semanticTokens: ["bg-background", "bg-card", "text-foreground", "bg-primary"],
-            allowedZIndex: ["z-base", "z-modal"]
-          },
-          paths: {
-            tokensFile: "src/styles/tokens.css",
-            formattersDir: "src/lib/formatters",
-            primitivesDir: "src/ui",
-            patternsDir: "src/patterns",
-            domainBlocksDir: "src/blocks",
-            screensDir: "src/screens",
-            uiAddCommand: ["pnpm", "ui:add"]
-          },
-          primitives: ["Button", "Dialog"],
-          glossary: [{ canonical: "Oficio", forbidden: ["Ticket"] }],
-          archetypes: { "list-catalog": { layout: "PageHeader + DataTable", urlState: ["q"] } },
-          contracts: [
-            {
-              id: "OficioCard",
-              layer: "L3",
-              path: "src/blocks/oficio-card.ts",
-              slots: ["title"],
-              variants: ["compact"],
-              invariants: ["No mutations"],
-              nonResponsibilities: ["Routing"]
-            }
-          ]
-        }
+  const ds = {
+    schemaVersion: "2.0",
+    project: "demo-app",
+    targetBinding: "web-effect-ui",
+    tokensFile: ".agents/ui/tokens.dtcg.json",
+    install: {
+      targetAdapter: "tailwind-v4-shadcn",
+      cssEntry: "src/styles/globals.css",
+      generatedTokensFile: "src/styles/tokens.css",
+      darkSelector: '.dark, [data-mode="dark"]',
+      uiAddCommand: ["pnpm", "ui:add"]
+    },
+    theme: { archetypeDefault: "app-workflow" },
+    paths: {
+      formattersDir: "src/lib/formatters",
+      primitivesDir: "src/ui",
+      patternsDir: "src/patterns",
+      domainBlocksDir: "src/blocks",
+      screensDir: "src/screens"
+    },
+    primitives: ["Button", "Dialog"],
+    glossary: [{ canonical: "Oficio", forbidden: ["Ticket"] }],
+    multiScope: {
+      enabled: true,
+      scopeNoun: "Cuerpo",
+      contextBanner: "ScopeLockBanner",
+      roleCue: "HeaderRoleBadge",
+      highStakesFlows: ["sign-oficio"]
+    },
+    archetypes: {
+      "list-catalog": { layout: "PageHeader + DataTable", urlState: ["q", "page"] }
+    },
+    contracts: [
+      {
+        id: "OficioCard",
+        layer: "L3",
+        path: "src/blocks/oficio-card.ts",
+        uses: ["Button"],
+        consumers: ["ListScreen", "OverviewScreen"],
+        slots: ["title", "badges"],
+        variants: ["compact"],
+        events: ["OnSelect"],
+        states: ["ready", "loading"],
+        invariants: ["No mutations"],
+        nonResponsibilities: ["Routing"]
+      }
+    ],
+    governance: { strictGlossary: true, allowlistPaths: ["src/styles/tokens.css"] }
+  }
 
   fs.writeFileSync(path.join(dir, ".agents/ui/design-system.json"), JSON.stringify(ds, null, 2))
   fs.writeFileSync(path.join(dir, "src/styles/tokens.css"), ":root { --background: oklch(0.985 0.002 247); }\n")
@@ -647,8 +588,8 @@ function makeFixture(version = "2.0") {
   return dir
 }
 
-test("v2.0 derives tokens from DTCG, emits graph slice, and supports strictGlossary", () => {
-  const dir = makeFixture("2.0")
+test("derives tokens from DTCG, emits graph slice, and enforces strictGlossary", () => {
+  const dir = makeFixture()
   try {
     const val = runCli(["validate", "--ds", ".agents/ui/design-system.json"], dir)
     assert.equal(val.status, 0, val.stdout || val.stderr)
@@ -677,13 +618,17 @@ test("v2.0 derives tokens from DTCG, emits graph slice, and supports strictGloss
   }
 })
 
-test("v1.0 remains backward-compatible", () => {
-  const dir = makeFixture("1.0")
+test("rejects outdated schemaVersion 1.0 manifests", () => {
+  const dir = makeFixture()
   try {
+    const dsPath = path.join(dir, ".agents/ui/design-system.json")
+    const ds = JSON.parse(fs.readFileSync(dsPath, "utf8"))
+    ds.schemaVersion = "1.0"
+    fs.writeFileSync(dsPath, JSON.stringify(ds, null, 2))
+
     const val = runCli(["validate", "--ds", ".agents/ui/design-system.json"], dir)
-    assert.equal(val.status, 0)
-    const clean = runCli(["audit", "src", "--ds", ".agents/ui/design-system.json"], dir)
-    assert.equal(clean.status, 0)
+    assert.equal(val.status, 1)
+    assert.equal(JSON.parse(val.stdout).valid, false)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

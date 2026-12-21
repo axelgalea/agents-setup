@@ -21,7 +21,7 @@ function runCli(args, cwd) {
   }
 }
 
-function makeFixture(version = "2.0") {
+function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ui-ds-test-"))
   fs.mkdirSync(path.join(dir, ".agents/ui"), { recursive: true })
   fs.mkdirSync(path.join(dir, "src/styles"), { recursive: true })
@@ -31,108 +31,70 @@ function makeFixture(version = "2.0") {
   fs.mkdirSync(path.join(dir, "src/blocks"), { recursive: true })
   fs.mkdirSync(path.join(dir, "src/screens"), { recursive: true })
 
-  if (version === "2.0") {
-    const dtcg = {
-      sys: {
-        color: {
-          background: { $type: "color", $value: "oklch(0.985 0.002 247)" },
-          foreground: { $type: "color", $value: "oklch(0.18 0.015 260)" },
-          primary: { $type: "color", $value: "oklch(0.42 0.14 255)" }
-        },
-        zIndex: {
-          base: { $type: "number", $value: 0 },
-          modal: { $type: "number", $value: 40 }
-        }
+  const dtcg = {
+    sys: {
+      color: {
+        background: { $type: "color", $value: "oklch(0.985 0.002 247)" },
+        foreground: { $type: "color", $value: "oklch(0.18 0.015 260)" },
+        primary: { $type: "color", $value: "oklch(0.42 0.14 255)" }
+      },
+      zIndex: {
+        base: { $type: "number", $value: 0 },
+        modal: { $type: "number", $value: 40 }
       }
     }
-    fs.writeFileSync(path.join(dir, ".agents/ui/tokens.dtcg.json"), JSON.stringify(dtcg, null, 2))
   }
+  fs.writeFileSync(path.join(dir, ".agents/ui/tokens.dtcg.json"), JSON.stringify(dtcg, null, 2))
 
-  const ds =
-    version === "2.0"
-      ? {
-          schemaVersion: "2.0",
-          project: "demo-app",
-          targetBinding: "web-effect-ui",
-          tokensFile: ".agents/ui/tokens.dtcg.json",
-          install: {
-            targetAdapter: "tailwind-v4-shadcn",
-            cssEntry: "src/styles/globals.css",
-            generatedTokensFile: "src/styles/tokens.css",
-            darkSelector: '.dark, [data-mode="dark"]',
-            uiAddCommand: ["pnpm", "ui:add"]
-          },
-          theme: { archetypeDefault: "app-workflow" },
-          paths: {
-            formattersDir: "src/lib/formatters",
-            primitivesDir: "src/ui",
-            patternsDir: "src/patterns",
-            domainBlocksDir: "src/blocks",
-            screensDir: "src/screens"
-          },
-          primitives: ["Button", "Dialog"],
-          glossary: [{ canonical: "Oficio", forbidden: ["Ticket"] }],
-          multiScope: {
-            enabled: true,
-            scopeNoun: "Cuerpo",
-            contextBanner: "ScopeLockBanner",
-            roleCue: "HeaderRoleBadge",
-            highStakesFlows: ["sign-oficio"]
-          },
-          archetypes: {
-            "list-catalog": { layout: "PageHeader + DataTable", urlState: ["q", "page"] }
-          },
-          contracts: [
-            {
-              id: "OficioCard",
-              layer: "L3",
-              path: "src/blocks/oficio-card.ts",
-              uses: ["Button"],
-              consumers: ["ListScreen", "OverviewScreen"],
-              slots: ["title", "badges"],
-              variants: ["compact"],
-              events: ["OnSelect"],
-              states: ["ready", "loading"],
-              invariants: ["No mutations"],
-              nonResponsibilities: ["Routing"]
-            }
-          ],
-          governance: { strictGlossary: true, allowlistPaths: ["src/styles/tokens.css"] }
-        }
-      : {
-          schemaVersion: "1.0",
-          project: "demo-app",
-          targetBinding: "web-effect-ui",
-          theme: {
-            darkSelector: '[data-mode="dark"]',
-            archetypeDefault: "app-workflow",
-            semanticTokens: ["bg-background", "bg-card", "text-foreground", "bg-primary"],
-            allowedZIndex: ["z-base", "z-modal"]
-          },
-          paths: {
-            tokensFile: "src/styles/tokens.css",
-            formattersDir: "src/lib/formatters",
-            primitivesDir: "src/ui",
-            patternsDir: "src/patterns",
-            domainBlocksDir: "src/blocks",
-            screensDir: "src/screens",
-            uiAddCommand: ["pnpm", "ui:add"]
-          },
-          primitives: ["Button", "Dialog"],
-          glossary: [{ canonical: "Oficio", forbidden: ["Ticket"] }],
-          archetypes: { "list-catalog": { layout: "PageHeader + DataTable", urlState: ["q"] } },
-          contracts: [
-            {
-              id: "OficioCard",
-              layer: "L3",
-              path: "src/blocks/oficio-card.ts",
-              slots: ["title"],
-              variants: ["compact"],
-              invariants: ["No mutations"],
-              nonResponsibilities: ["Routing"]
-            }
-          ]
-        }
+  const ds = {
+    schemaVersion: "2.0",
+    project: "demo-app",
+    targetBinding: "web-effect-ui",
+    tokensFile: ".agents/ui/tokens.dtcg.json",
+    install: {
+      targetAdapter: "tailwind-v4-shadcn",
+      cssEntry: "src/styles/globals.css",
+      generatedTokensFile: "src/styles/tokens.css",
+      darkSelector: '.dark, [data-mode="dark"]',
+      uiAddCommand: ["pnpm", "ui:add"]
+    },
+    theme: { archetypeDefault: "app-workflow" },
+    paths: {
+      formattersDir: "src/lib/formatters",
+      primitivesDir: "src/ui",
+      patternsDir: "src/patterns",
+      domainBlocksDir: "src/blocks",
+      screensDir: "src/screens"
+    },
+    primitives: ["Button", "Dialog"],
+    glossary: [{ canonical: "Oficio", forbidden: ["Ticket"] }],
+    multiScope: {
+      enabled: true,
+      scopeNoun: "Cuerpo",
+      contextBanner: "ScopeLockBanner",
+      roleCue: "HeaderRoleBadge",
+      highStakesFlows: ["sign-oficio"]
+    },
+    archetypes: {
+      "list-catalog": { layout: "PageHeader + DataTable", urlState: ["q", "page"] }
+    },
+    contracts: [
+      {
+        id: "OficioCard",
+        layer: "L3",
+        path: "src/blocks/oficio-card.ts",
+        uses: ["Button"],
+        consumers: ["ListScreen", "OverviewScreen"],
+        slots: ["title", "badges"],
+        variants: ["compact"],
+        events: ["OnSelect"],
+        states: ["ready", "loading"],
+        invariants: ["No mutations"],
+        nonResponsibilities: ["Routing"]
+      }
+    ],
+    governance: { strictGlossary: true, allowlistPaths: ["src/styles/tokens.css"] }
+  }
 
   fs.writeFileSync(path.join(dir, ".agents/ui/design-system.json"), JSON.stringify(ds, null, 2))
   fs.writeFileSync(path.join(dir, "src/styles/tokens.css"), ":root { --background: oklch(0.985 0.002 247); }\n")
@@ -141,8 +103,8 @@ function makeFixture(version = "2.0") {
   return dir
 }
 
-test("v2.0 derives tokens from DTCG, emits graph slice, and supports strictGlossary", () => {
-  const dir = makeFixture("2.0")
+test("derives tokens from DTCG, emits graph slice, and enforces strictGlossary", () => {
+  const dir = makeFixture()
   try {
     const val = runCli(["validate", "--ds", ".agents/ui/design-system.json"], dir)
     assert.equal(val.status, 0, val.stdout || val.stderr)
@@ -171,13 +133,17 @@ test("v2.0 derives tokens from DTCG, emits graph slice, and supports strictGloss
   }
 })
 
-test("v1.0 remains backward-compatible", () => {
-  const dir = makeFixture("1.0")
+test("rejects outdated schemaVersion 1.0 manifests", () => {
+  const dir = makeFixture()
   try {
+    const dsPath = path.join(dir, ".agents/ui/design-system.json")
+    const ds = JSON.parse(fs.readFileSync(dsPath, "utf8"))
+    ds.schemaVersion = "1.0"
+    fs.writeFileSync(dsPath, JSON.stringify(ds, null, 2))
+
     const val = runCli(["validate", "--ds", ".agents/ui/design-system.json"], dir)
-    assert.equal(val.status, 0)
-    const clean = runCli(["audit", "src", "--ds", ".agents/ui/design-system.json"], dir)
-    assert.equal(clean.status, 0)
+    assert.equal(val.status, 1)
+    assert.equal(JSON.parse(val.stdout).valid, false)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

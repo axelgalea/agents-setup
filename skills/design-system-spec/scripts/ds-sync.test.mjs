@@ -129,3 +129,22 @@ test("detects circular aliases, unknown contract uses, and L3 rule-of-2 warnings
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("rejects outdated schemaVersion 1.0 manifests", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ds-sync-v1-reject-"))
+  try {
+    runCli(["init", "--project", "legacy-check"], dir)
+    const dsPath = path.join(dir, ".agents/ui/design-system.json")
+    const ds = JSON.parse(fs.readFileSync(dsPath, "utf8"))
+    ds.schemaVersion = "1.0"
+    fs.writeFileSync(dsPath, JSON.stringify(ds, null, 2))
+
+    const valRes = runCli(["validate", "--ds", ".agents/ui/design-system.json"], dir)
+    assert.equal(valRes.status, 1)
+    const body = JSON.parse(valRes.stdout)
+    assert.equal(body.valid, false)
+    assert.ok(body.errors.some((e) => e.includes('schemaVersion must be "2.0"')))
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

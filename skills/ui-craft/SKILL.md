@@ -14,7 +14,7 @@ Resolve UI ground truth before writing code. Never invent parallel tokens, dupli
 
 | Context available | Required action |
 | --- | --- |
-| **`design-system.json` (v2.0 or v1.0) provided** (attached, explicit path, or `.agents/ui/design-system.json`) | **Skip repo discovery.** Load tokens (derived from linked `tokens.dtcg.json` in v2), `L0a`-`L4` paths, glossary, `multiScope`, archetypes, and `L2`/`L3` graph contracts (`node scripts/ui-ds.mjs prefix --ds <path>`). Ensure CSS tokens are compiled via `ds-sync.mjs apply` (or inject `ds-sync.mjs cdn` CSS in HTML CDN mode). |
+| **`design-system.json` + `tokens.dtcg.json` provided** (attached, explicit path, or `.agents/ui/design-system.json`) | **Skip repo discovery.** Load DTCG-derived tokens, `L0a`-`L4` paths, glossary, `multiScope`, archetypes, and `L2`/`L3` graph contracts (`node scripts/ui-ds.mjs prefix --ds <path>`). Ensure CSS tokens are compiled via `ds-sync.mjs apply` (or inject `ds-sync.mjs cdn` CSS in HTML CDN mode). |
 | **`[UI STATIC PREFIX]` + slice injected** (worker under `execute-plan`) | **Skip discovery and stay inside write-set.** Follow the injected prefix and `Upstream contracts` strictly. |
 | **No Design System handoff** (ad-hoc task) | Inspect `L0a` tokens, `src/ui` (`#ui/*`), and 1-2 sibling screens before coding. |
 

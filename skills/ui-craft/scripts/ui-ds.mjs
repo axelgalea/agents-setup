@@ -34,7 +34,9 @@ function toKebab(str) {
 
 function loadDtcgDerived(dsResolved, dsData) {
   const rel = dsData?.tokensFile
-  if (!rel) return null
+  if (typeof rel !== "string" || !rel.trim()) {
+    return { missing: "(tokensFile not set)", semanticTokens: [], allowedZIndex: [] }
+  }
   const candidates = [path.resolve(rel), path.resolve(path.dirname(dsResolved), rel)]
   const found = candidates.find((p) => fs.existsSync(p))
   if (!found) return { missing: candidates[0], semanticTokens: [], allowedZIndex: [] }
@@ -71,45 +73,21 @@ function loadDs(dsPath) {
   return { resolved, data, dtcg }
 }
 
-function getEffectiveTokensFile(ds) {
-  return ds?.install?.generatedTokensFile ?? ds?.paths?.tokensFile ?? null
-}
-
-function getEffectiveDarkSelector(ds) {
-  return ds?.install?.darkSelector ?? ds?.theme?.darkSelector ?? '[data-mode="dark"]'
-}
-
-function getEffectiveUiAddCommand(ds) {
-  return ds?.install?.uiAddCommand ?? ds?.paths?.uiAddCommand ?? null
-}
-
-function getEffectiveSemanticTokens(ds, dtcg) {
-  if (dtcg?.semanticTokens?.length) return dtcg.semanticTokens
-  return ds?.theme?.semanticTokens ?? []
-}
-
-function getEffectiveAllowedZIndex(ds, dtcg) {
-  if (dtcg?.allowedZIndex?.length) return dtcg.allowedZIndex
-  return ds?.theme?.allowedZIndex ?? []
-}
-
-function validateDs(ds, dtcg = null) {
+function validateDs(ds, dtcg) {
   const errors = []
   const warnings = []
   if (!ds || typeof ds !== "object") return { valid: false, errors: ["Root must be a JSON object."], warnings }
-  if (!["1.0", "2.0"].includes(ds.schemaVersion)) errors.push('schemaVersion must be "2.0" or "1.0".')
+  if (ds.schemaVersion !== "2.0") errors.push('schemaVersion must be "2.0".')
   if (typeof ds.project !== "string" || !ds.project.trim()) errors.push("project must be a non-empty string.")
   if (typeof ds.targetBinding !== "string" || !ds.targetBinding.trim()) errors.push("targetBinding must be a non-empty string.")
-  if (!ds.paths || typeof ds.paths !== "object") errors.push("paths object is required.")
-
-  if (ds.schemaVersion === "2.0") {
-    if (!ds.install || typeof ds.install !== "object") errors.push("install object is required in schemaVersion 2.0.")
-    if (dtcg?.missing) errors.push(`Linked tokensFile not found: ${dtcg.missing}`)
-  } else {
-    if (!ds.theme || typeof ds.theme !== "object") errors.push("theme object is required in schemaVersion 1.0.")
+  if (typeof ds.tokensFile !== "string" || !ds.tokensFile.trim()) errors.push("tokensFile is required.")
+  if (dtcg?.missing) errors.push(`Linked tokensFile not found: ${dtcg.missing}`)
+  if (!ds.install || typeof ds.install !== "object") {
+    errors.push("install object is required.")
+  } else if (ds.install.targetAdapter !== "dtcg-native" && !ds.install.generatedTokensFile) {
+    errors.push("install.generatedTokensFile is required for CSS target adapters.")
   }
-
-  if (!getEffectiveTokensFile(ds)) warnings.push("No tokensFile configured; L0a exemption falls back to filename heuristic.")
+  if (!ds.paths || typeof ds.paths !== "object") errors.push("paths object is required.")
 
   if (!Array.isArray(ds.contracts)) {
     errors.push("contracts must be an array.")
@@ -147,18 +125,19 @@ function validateDs(ds, dtcg = null) {
   return { valid: errors.length === 0, errors, warnings }
 }
 
-function buildStaticPrefix(ds, dtcg = null) {
+function buildStaticPrefix(ds, dtcg) {
   const p = ds.paths ?? {}
   const t = ds.theme ?? {}
-  const tokensFile = getEffectiveTokensFile(ds) ?? "tokens.css"
-  const darkSelector = getEffectiveDarkSelector(ds)
-  const uiAddCommand = getEffectiveUiAddCommand(ds)
-  const semanticTokens = getEffectiveSemanticTokens(ds, dtcg)
-  const allowedZIndex = getEffectiveAllowedZIndex(ds, dtcg)
+  const inst = ds.install ?? {}
+  const tokensFile = inst.generatedTokensFile ?? "tokens.css"
+  const darkSelector = inst.darkSelector ?? '.dark, [data-mode="dark"]'
+  const uiAddCommand = inst.uiAddCommand
+  const semanticTokens = dtcg?.semanticTokens ?? []
+  const allowedZIndex = dtcg?.allowedZIndex ?? []
 
   const lines = [
-    `[UI STATIC PREFIX - ${ds.project ?? "project"} (${ds.targetBinding ?? "web-effect-ui"}) v${ds.schemaVersion ?? "1.0"}]`,
-    `DAG: L0a=${tokensFile}${ds.tokensFile ? ` (src: ${ds.tokensFile})` : ""} | L0b=${p.formattersDir ?? "formatters"} | L1=${p.primitivesDir ?? "src/ui"} | L2=${p.patternsDir ?? "src/patterns"} | L3=${p.domainBlocksDir ?? "src/blocks"} | L4=${p.screensDir ?? "src/screens"}`,
+    `[UI STATIC PREFIX - ${ds.project} (${ds.targetBinding}) v2.0]`,
+    `DAG: L0a=${tokensFile} (src: ${ds.tokensFile}) | L0b=${p.formattersDir ?? "formatters"} | L1=${p.primitivesDir ?? "src/ui"} | L2=${p.patternsDir ?? "src/patterns"} | L3=${p.domainBlocksDir ?? "src/blocks"} | L4=${p.screensDir ?? "src/screens"}`,
     `Theme: dark=${darkSelector} | z-ladder=${allowedZIndex.join(",") || "semantic-only"} | default=${t.archetypeDefault ?? "app-workflow"}`,
     `Tokens: ${semanticTokens.join(", ") || "semantic-only (no raw hex/palette)"}`,
     `L1 ready: ${(ds.primitives ?? []).join(", ") || "check src/ui"}${Array.isArray(uiAddCommand) ? ` (add: ${uiAddCommand.join(" ")})` : ""}`
@@ -267,7 +246,7 @@ function auditTarget(targetPath, loaded) {
   const findings = []
 
   const dsPaths = ds?.paths ?? {}
-  const tokenRel = normDir(getEffectiveTokensFile(ds))
+  const tokenRel = normDir(ds?.install?.generatedTokensFile ?? null)
   const allowlist = new Set((ds?.governance?.allowlistPaths ?? []).map(normDir).filter(Boolean))
   const strictGlossary = Boolean(ds?.governance?.strictGlossary)
   const formattersDir = dsPaths.formattersDir ?? null
@@ -275,7 +254,7 @@ function auditTarget(targetPath, loaded) {
   const patternsDir = dsPaths.patternsDir ?? null
   const domainBlocksDir = dsPaths.domainBlocksDir ?? null
   const screensDir = dsPaths.screensDir ?? null
-  const allowedZ = new Set(getEffectiveAllowedZIndex(ds, dtcg))
+  const allowedZ = new Set(dtcg?.allowedZIndex ?? [])
   const glossary = ds?.glossary ?? []
 
   const baseRules = [
