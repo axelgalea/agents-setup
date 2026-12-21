@@ -1,6 +1,6 @@
 ---
 name: create-skill
-description: Design, verify, and scaffold a high-precision, harness-agnostic skill (SKILL.md plus optional references/ and tested zero-dep scripts/) from scratch. Use when turning a repeated workflow, tool chain, orchestration loop, or domain procedure into a new skill with no existing draft. Do not use to audit or refactor an existing SKILL.md or draft proposal, or to execute the target workflow directly.
+description: Design, verify, and scaffold a harness-agnostic skill from scratch (SKILL.md plus optional references/ and scripts/). Use when turning a repeated workflow into a new skill with no draft (e.g., "create a skill", "turn this into a skill"). Do not use to audit an existing skill or execute the workflow directly.
 ---
 
 # Create skill
@@ -11,7 +11,7 @@ GATE -> VERIFY -> ARCHITECT -> SCRIPT_AND_TEST? -> AUTHOR_SKILL -> AUDIT -> EMIT
 
 ## Hard invariants
 
-- **Triggers:** `description` states exact `Use when...` conditions and `Do not use...` boundaries against sibling skills and direct task execution.
+- **Triggers:** Keep `description` compact (`<=350` chars, loaded in every prompt). Include (1) exact `Use when...` intent, (2) 2–3 concise English natural-language trigger phrases (e.g., `"create a plan"`, `"let's plan"`)—do not duplicate across languages since models match cross-lingually, adding non-English cues only for untranslatable local/domain terms—and (3) `Do not use...` boundaries against sibling skills and direct task execution.
 - **Single Source of Truth (SSOT):** Every rule lives in exactly one section. Never duplicate invariants inside workflow steps; repeat rules only across isolation boundaries (e.g., subagent cards that cannot read `SKILL.md`).
 - **Context & compression:** Omit intros repeating `description`. Use canonical technical terms, imperative verbs, and `{{PLACEHOLDER}}` syntax. Match format to content: 1-line flow for lifecycle, tables for lookups/transitions, atomic `NEVER`/`MUST` bullets for invariants, and `text`-fenced pseudocode (labeled non-runnable) only when strict sequencing or JSON field bindings matter.
 - **Portability & host awareness:** Express dependencies by capability (shell, filesystem, declared MCP), never vendor UI actions, proprietary slash commands, or hardcoded sibling names. Adapt packaging to the target host: emit zero-dep `scripts/` + tests for local shell/coding harnesses, or pure Markdown (`SKILL.md` + `references/`) for chat-only hosts that block executable scripts.
@@ -48,7 +48,7 @@ GATE -> VERIFY -> ARCHITECT -> SCRIPT_AND_TEST? -> AUTHOR_SKILL -> AUDIT -> EMIT
    - Structure `SKILL.md` in clean order: 1-line flow -> Config/paths -> Hard invariants -> Tables (tiers/routing/modes if needed) -> Protocol -> Handover/Output contract.
    - Keep every `references/*.md` self-contained and linked by relative path from `SKILL.md` with its exact load trigger.
 5. **Validate before emitting:**
-   - **Collision check:** Compare `description` against sibling skills and tighten `Use when` / `Do not use` boundaries.
+   - **Collision & trigger check:** Compare `description` against sibling skills; verify it stays compact (`<=350` chars) with 2–3 non-overlapping English trigger phrases and tight `Use when` / `Do not use` boundaries.
    - **SSOT & grammar check:** Eliminate duplicated rules, ambiguous placeholders, and runnable-looking fences around pseudocode.
    - **Failure trace:** Walk at least one failure path (missing input, non-zero exit, out-of-scope edit, or tool error) and verify an explicit recovery path exists.
    - **Lint:** Verify valid YAML frontmatter (`name`, `description`), relative links, and compact size (run the repo's skill audit script if present).
