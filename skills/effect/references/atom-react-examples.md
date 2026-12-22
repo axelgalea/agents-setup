@@ -1,7 +1,7 @@
 # Atom + React examples
 
 Every block below is a standalone module. All of them typecheck together against
-`effect@4.2.0` and `@effect/atom-react@4.2.0` under `strict` and
+`effect@4.2.1` and `@effect/atom-react@4.2.1` under `strict` and
 `exactOptionalPropertyTypes`, and pass `@effect/tsgo` with the settings in
 [project-setup.md](project-setup.md). The examples use
 `https://jsonplaceholder.typicode.com` as a stand-in API.

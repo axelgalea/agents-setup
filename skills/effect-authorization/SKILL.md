@@ -5,7 +5,7 @@ description: Role-based authorization for Effect v4 applications. Roles, resourc
 
 # Effect authorization
 
-These examples target Effect 4.2.0. Use this skill with the
+These examples target the latest stable Effect release. Use this skill with the
 [`effect` skill](../effect/SKILL.md) for Schema, `Model.Class`, and SQL
 conventions.
 

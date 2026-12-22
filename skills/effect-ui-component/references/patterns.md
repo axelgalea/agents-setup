@@ -69,7 +69,7 @@ export const SavePanel = Html.component({
 
 ## Standalone HTML CDN prototype boilerplate (`esm.sh` + Tailwind CSS v4)
 
-Always pin all `effect` subpaths to the exact same version, pass `(Component, props, container)` to `BrowserHost.mount`, and execute the returned `Layer` via `Layer.launch(...).pipe(Effect.runFork)`. Calling `BrowserHost.mount(...)` directly without `Layer.launch` + `Effect.runFork` produces a blank page.
+Pin the latest stable release. Run `npm view effect version` to find it, and replace the version in the boilerplate if it is older. Always pin all `effect` subpaths to the exact same version, pass `(Component, props, container)` to `BrowserHost.mount`, and execute the returned `Layer` via `Layer.launch(...).pipe(Effect.runFork)`. Calling `BrowserHost.mount(...)` directly without `Layer.launch` + `Effect.runFork` produces a blank page.
 
 ```html
 <!doctype html>

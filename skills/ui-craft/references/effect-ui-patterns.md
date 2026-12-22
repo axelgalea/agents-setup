@@ -1,4 +1,4 @@
-# Effect UI v4.2+ Architecture, Forms & Testing Patterns
+# Effect UI Architecture, Forms & Testing Patterns
 
 ## 1. TEA & TypeScript Invariants (`strict` + `exactOptionalPropertyTypes`)
 
