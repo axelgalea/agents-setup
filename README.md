@@ -14,6 +14,16 @@ npx skills add axelgalea/skills
 npx skills add axelgalea/skills --skill effect
 ```
 
+Or clone this repo and run the install script:
+
+```bash
+git clone https://github.com/axelgalea/agents-setup
+cd agents-setup
+./install.sh
+```
+
+`install.sh` links every skill in `skills/` into `~/.agents/skills`, then links every skill in `~/.agents/skills` into `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`, and `~/.gemini/antigravity/global_skills`. Run it again after `git pull`.
+
 ## Skills
 
 | Skill | Description |
