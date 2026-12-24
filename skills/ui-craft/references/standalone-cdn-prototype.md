@@ -10,7 +10,7 @@
 ## 2. JS-Mode Gotchas
 
 - **Plain ESM JS only:** Zero TypeScript type annotations and zero JSX.
-- **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances.
+- **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances. Pin the latest stable release. Run `npm view effect version` to find it, and replace the version in the boilerplate if it is older.
 - **Omit `undefined` keys:** Never pass `{ key: undefined }` inside kit option objects in plain JS; conditionally include optional keys or spread `{}` instead.
 - **Tokens & viewport:** Define semantic tokens in `<style type="text/tailwindcss">` + `@theme inline` (OKLCH preferred), support `data-mode="light"` / `data-mode="dark"` with synced `color-scheme`, and use `min-h-dvh` on `<body>`.
 

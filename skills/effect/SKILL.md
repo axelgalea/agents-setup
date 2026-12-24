@@ -5,10 +5,19 @@ description: Rules and patterns for TypeScript applications built on the latest 
 
 # Effect
 
-These references target `effect@4.2.0`. Pin `effect` and its runtime and test
-`@effect/*` packages to the same release. Compiler tooling such as `@effect/tsgo`
-has its own version. Check `repos/effect` at the installed version when an API
-is not covered here. See the [4.2.0 changelog](https://github.com/Effect-TS/effect/blob/effect%404.2.0/packages/effect/CHANGELOG.md#420) for release changes.
+Always use the latest stable release of Effect. Run `npm view effect version` to
+find it. Do not take the version from memory or from an example. Pin `effect`
+and its runtime and test `@effect/*` packages to that exact release, and upgrade
+them together. Compiler tooling such as `@effect/tsgo` has its own version.
+
+If a project is on an older release, tell the user and propose the upgrade. Do
+not upgrade it as a side effect of another task.
+
+These references were last checked against `effect@4.2.1`. If the latest release
+is newer, read the entries above 4.2.1 in the [changelog](https://github.com/Effect-TS/effect/blob/main/packages/effect/CHANGELOG.md)
+before you rely on an example. Effect marks `effect/ui` as experimental, so a
+patch release can break it. The installed version decides which APIs exist, so
+check `repos/effect` at that version when an API is not covered here.
 
 The user can explicitly invoke `effect-project` for project layout, package
 ownership, and development workflow. Do not invoke it automatically. This skill

@@ -28,7 +28,7 @@ Resolve UI ground truth before writing code. Never invent parallel tokens, dupli
 
 | Mode | Trigger | Output contract |
 | --- | --- | --- |
-| **Project TypeScript (default)** | Production components, wrappers, screens, refactors | Modular `.ts` targeting `effect` v4.2+, Tailwind CSS v4, `tailwind-merge`, `strict: true` + `exactOptionalPropertyTypes: true`, plus `Story`/`Scene`/`HtmlPlay` tests for stateful units. |
+| **Project TypeScript (default)** | Production components, wrappers, screens, refactors | Modular `.ts` targeting the latest stable `effect` release, Tailwind CSS v4, `tailwind-merge`, `strict: true` + `exactOptionalPropertyTypes: true`, plus `Story`/`Scene`/`HtmlPlay` tests for stateful units. |
 | **Standalone HTML Prototype** | Visual preview, interactive mockup, or CDN demo | Single self-contained `.html` using Tailwind v4 Play CDN + pinned `esm.sh` `importmap` + plain ESM JS + `BrowserHost.mount`. **ALWAYS render/preview it interactively** whenever the host provides a web preview/canvas, alongside the full self-contained CDN file; in CLI hosts, note local static server usage if `file://` blocks ESM. |
 
 ## Reference loading triggers

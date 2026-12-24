@@ -10,7 +10,7 @@ Apply this skill only when the user explicitly invokes it, such as with
 `$effect-project`. Do not select it automatically for project structure tasks
 or because another skill mentions it.
 
-These examples target Effect 4.2.0. Use this skill with the `effect` skill
+These examples target the latest stable Effect release. Use this skill with the `effect` skill
 from this repository. Install both.
 Read [the Effect skill](../effect/SKILL.md), then only its references needed for
 the task. It owns coding conventions and API patterns. This skill owns project
