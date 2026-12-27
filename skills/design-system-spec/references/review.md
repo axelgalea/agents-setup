@@ -32,8 +32,13 @@ If the source is illegible, document the source treatment and the smallest acces
 
 ## Report the result
 
-Lead with the difference that most affects recognition or use. For each material finding, give the source and target location, the observed difference, its consequence, the smallest correction and how to verify it. Include measured values only when the two scales are comparable.
+Use four short blocks:
+
+1. **Scope inspected:** pages, viewports, modes and states actually checked, plus any requested scope you could not render.
+2. **Assigned baselines:** which source governs each property and what stayed on the existing product baseline.
+3. **Findings (ordered by impact):** lead with the difference that most affects recognition or use. For each material finding, give the source and target location, observed difference, consequence, smallest correction and how to verify it. Include measured values only when the two scales are comparable.
+4. **Unverified:** checks skipped or blocked (for example, missing live render or `unknown` contrast ratios).
 
 Example: "At 1280 px the source shows eight entries and the target shows five. The target wraps the date onto a second line in every row. Give the date column enough width for the longest date, then check row count and title wrapping again."
 
-Separate intentional adaptations from defects. State the limits of the comparison. Skip arbitrary similarity scores and claims about untested views.
+Separate intentional adaptations from defects. Skip arbitrary similarity scores and claims about untested views.

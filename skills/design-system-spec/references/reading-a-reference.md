@@ -6,7 +6,7 @@ Use the best evidence available for each decision. A frame shows composition. A 
 
 | Input | Inspect | Limits |
 | --- | --- | --- |
-| Screenshot | View the whole image, then inspect representative crops at original resolution. Record image dimensions and any known viewport. | A 1440 pixel image could show a 720 CSS pixel viewport at double density. If scale is unknown, use proportions, image pixels or labeled working estimates. |
+| Screenshot | View the whole image, then inspect representative crops at original resolution. Record image dimensions and any known viewport. When exact hex values or pixel ratios matter and a local runtime is available, sample flat interior pixels and measure native pixel dimensions with a small local script instead of guessing by eye. | A 1440 pixel image could show a 720 CSS pixel viewport at double density. If scale is unknown, use proportions, image pixels or labeled working estimates. |
 | Live site or running app | Capture the rendered view after fonts and media settle. Note viewport, mode, scroll position and state. Inspect a few representative elements at each relevant size. | A text fetch loses layout. A CSS font stack lists candidates. Verify the rendered face separately when it matters. |
 | Design file | Compare the actual frame with its layout constraints, text styles, variables, component states and overrides. | Hidden layers and unused library styles are weak evidence. A single frame cannot establish responsive behavior. |
 | Repository | Trace the active style entry, theme selector, font loading and component usage. Render a real route if available. | A declared token or installed component may be unused. Check its call site. |

@@ -45,7 +45,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
    - Ask at most one brief, numbered clarification round ONLY for blocking product decisions or non-discoverable context; log minor defaults under `Assumptions`.
 2. **Slice the DAG:**
    - **Topology & parallelism:** Sort topologically. Add `needs` whenever a task consumes another's output (including generated artifacts; note what resolves after the producer finishes) or touches the same file. Independent parallel tasks MUST have strictly disjoint `files`, imports, and checks.
-   - **Shared UI:** Reuse a verified example when one exists. For a new visual direction across screens, schedule the theme and shared controls needed for one representative view first. Include a rendered comparison with the reference in that view's acceptance criteria. Make related screens depend on the reviewed example. Name proposed shared APIs in the producing task and cite its files in downstream `Read first`. Keep a guide-only request free of implementation tasks.
+   - **Shared UI:** Reuse a verified example when one exists. For a new visual direction across screens, schedule the theme and shared controls needed for one representative view first. Include a rendered comparison with the reference in that view's acceptance criteria. Because automated `check` commands cannot verify visual fidelity, stop the plan after that pioneer view for visual sign-off before planning fan-out screens when a new visual direction is unproven, or explicitly note in `Assumptions` that dependent screens will run without a human visual gate. Name proposed shared APIs in the producing task and cite its files in downstream `Read first`. Keep a guide-only request free of implementation tasks.
    - **Pioneer -> Fan-out:** When introducing a new adapter, stateful/generic API family, or test harness without an existing example, schedule one representative module + focused test first, make siblings depend on it, and cite its output in downstream `Read first`.
    - **Scope & coalescing:** Separate unrelated complex behaviors even in `<=5` files; target `<=300` changed lines where practical. Merge consecutive passes on the same `>250`-line file unless a checkpoint matters. Avoid throwaway shims (migrate callers in-task when `<=8` files, or bundle contract + server + callers). Batch uniform mechanical sweeps and test migrations once the pattern is established.
    - **Acceptance & security:** Write non-empty, observable `acceptance` criteria and edge cases per task. Set `"security": true` for auth, payments, crypto, migrations, and other security-sensitive changes.
@@ -66,8 +66,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
 2. **Static prefix inputs** (for the execution harness's frozen `[STATIC PREFIX]`):
    - `Conventions`: 1–3 lines from `AGENTS.md`, package manager, and test/typecheck rules.
    - `Mirrors`: Verified read-only library mirror paths (`{{pkg}}@{{ver}} -> repos/{{lib}}`), or `None`.
-   - `API & Anchor Digest`: `<=40` lines of verified signatures, imports, and symbol line ranges, or `None`.
-   - For UI work, include shared visual decisions and the verified theme path, if present, in `API & Anchor Digest`. In each UI card's `Upstream contracts`, identify what to borrow from each source and what stays unchanged. Cite the relevant guide section, example and component exports where available. Give observable checks such as matching title alignment at the reference width. If workers lack a reference, include the relevant observations and mark what still needs visual review.
+   - `API & Anchor Digest`: `<=40` lines of verified signatures, imports, and symbol line ranges (plus concise shared visual anchors for UI work), or `None`.
 3. **Execution manifest JSON:** Unique `id` and task `id`s matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`. Single-line imperative `title` (reused for `per-task` commit messages).
 
 ```json
@@ -91,6 +90,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
 ```
 
 4. **Firewall-safe `[TASK]` cards:** One nine-field card per task in a single plain-text block separated by a blank line. Keep the 9 labels in exact order; keep `Allowed write-set` on one line as a valid JSON array matching manifest `files` verbatim. Anchor `Read first` as `{{path}}:{{start}}-{{end}}` or `{{path}} ({{symbol}})` for every file `>250` lines. Use `None` for empty text fields (`Known pitfall` is always `None` on initial plans). Reserve `Orchestrator-only` in `Local check` for tasks without a safe isolated read-only check (shared barrels, shared runtime state, or mutating/global builds).
+   - For UI cards, put the product's `DESIGN.md` (with line ranges if `>250` lines), the verified theme path, and any saved reference image paths from the guide's sources table into `Read first`. In `Upstream contracts`, identify what to borrow from each source and what stays unchanged, and cite relevant guide sections, examples and component exports where available. Give observable checks such as matching title alignment at the reference width. If workers lack a saved reference image, include the relevant observations and mark what still needs visual review.
 
 ```text
 Task ID: {{T1}}

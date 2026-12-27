@@ -1,29 +1,29 @@
-# Crear un sistema de diseño a partir de una referencia
+# Create a design system from a reference
 
-`design-system-spec` estudia una captura, un sitio, un archivo de diseño o la interfaz de un proyecto. El resultado es un `DESIGN.md` que permite diseñar otra pantalla con el mismo criterio visual.
+`design-system-spec` studies a screenshot, website, design file or existing interface. It produces a `DESIGN.md` that lets another designer or agent build a new screen with the same visual criteria.
 
-## Cómo pedirlo
+## How to ask
 
-> Usa estas capturas para crear el sistema de diseño de mi aplicación. La primera define la composición y la segunda muestra los estados de los controles. Explica cómo adaptarías la vista de detalle a un teléfono.
+> Use these screenshots to create the design system for my app. The first defines the composition and the second shows control states. Explain how to adapt the detail view for a phone.
 
-> Me interesa la tipografía y el tratamiento de las fotos de esta revista. Mantén la navegación y los colores de nuestra tienda. Escribe la guía y aplica los cambios al tema.
+> I want the typography and photo treatment from this magazine. Keep our store's navigation and colors. Write the guide and apply the changes to the theme.
 
-> Compara nuestra página de resultados con esta referencia a 1280 px. Dime qué diferencias cambian la jerarquía y qué corregirías primero. Entrega solo el diagnóstico.
+> Compare our results page against this reference at 1280 px. Tell me which differences change the hierarchy and what to fix first. Return only the audit.
 
-Una captura completa ayuda a entender la composición. Una segunda vista con otro ancho o estado permite distinguir una decisión recurrente de una excepción. Si conoces el ancho de la ventana, la fuente o las restricciones de marca, inclúyelos. Con una sola imagen también se puede trabajar.
+A full capture helps establish composition. A second view at another width or state separates recurring rules from exceptions. Include the viewport width, font names or brand constraints if you know them. A single image is still enough to start.
 
-## Qué entrega
+## What it delivers
 
-La guía se guarda en el documento de diseño del proyecto o en `.agents/ui/DESIGN.md`. El agente distingue lo que observó, lo que estimó y lo que propone para situaciones que la referencia no muestra. Si el proyecto ya define valores en su tema, la guía explica cuándo usarlos. Si todavía no hay código, incluye valores iniciales para poder implementar la primera vista.
+The guide is written to the project's existing design document or to `.agents/ui/DESIGN.md`. The agent separates observed facts, estimates and proposed adaptations for cases the reference does not show. When the project already defines theme tokens, the guide maps roles to those tokens. When no code exists yet, it provides working starting values for the first view.
 
-La [guía de ejemplo](references/example.md) parte de una cartelera de teatro. La columna de horarios permite comparar funciones de un vistazo. La guía explica qué hacer con esa columna cuando falta una foto, el título ocupa tres líneas o la página describe una sala.
+The [worked example](references/example.md) adapts an existing app from a reference screenshot. It shows how to assign each source a job, map roles and states to theme tokens, define a reusable row and test the guide against a detail drawer.
 
-Una auditoría deja los archivos intactos. El agente modifica el tema solo cuando el pedido incluye su implementación. La [inspección en el navegador](references/inspection.md) es opcional.
+An audit leaves project files untouched. The agent edits the theme only when the request includes implementation. [Browser inspection](references/inspection.md) is optional.
 
-## Cómo comprobar si funciona
+## How to verify it works
 
-Entrega la guía a alguien que no haya visto la referencia. Pídele que diseñe una pantalla distinta. Compara la jerarquía, la densidad, las alineaciones, los recortes y el uso del color. Si dos resultados incompatibles cumplen la guía, busca qué decisión quedó abierta.
+Hand the guide to someone who has never seen the reference and ask them to design a different screen. Compare hierarchy, density, alignments, image crops and color distribution. If two incompatible results both satisfy the guide, tighten the open rule.
 
-En este repositorio, `create-plan` puede programar una primera vista para revisar antes de repartir las demás. `ui-craft` consulta la guía, el tema y los componentes reales para construirla. La extracción de la guía funciona por sí sola.
+`DESIGN.md` works with any stack. In this repository, `create-plan` schedules a first view for review before fanning out sibling screens, and `ui-craft` reads it for Effect UI projects. Guide extraction works on its own.
 
-Para probar el inspector desde el directorio de la habilidad, ejecuta `node --test scripts/inspect.test.mjs`. La prueba usa una página local y un perfil temporal de Chromium. Si no hay un navegador disponible, revisa qué pruebas se omitieron.
+To test the browser inspector from the skill directory, run `node --test scripts/inspect.test.mjs`. The test uses a local HTML fixture and a temporary Chromium profile. If no browser is available, check which tests were skipped.
