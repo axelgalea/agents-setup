@@ -1,75 +1,59 @@
 ---
 name: design-system-spec
-description: "Architect a skinnable Design System spec, W3C DTCG tokens, and agentic design-system.json v2 with CLI CSS sync. Use when creating a design system, defining tokens, or auditing UI architecture (\"design system spec\", \"token architecture\", \"audit UI drift\"). Do not use for writing app screens, single-feature PRDs, or corporate brand docs."
+description: 'Use when extracting, adapting or auditing a reusable design system from screenshots, a website, a design file or existing UI. Examples: "turn this reference into a design system", "write DESIGN.md", "audit UI drift". Do not use for a one-off screen, a feature spec or a brand manual.'
 ---
-# Design system spec
 
-```text
-CLASSIFY -> DISCOVER_AND_CLARIFY? -> TOKENS_AND_DTCG -> CONTRACTS_AND_MANIFEST -> COMPILE_AND_AUDIT -> EMIT
-```
+# Design system from a reference
 
-Load [references/contracts-and-governance.md](references/contracts-and-governance.md) once before drafting architecture/contracts or executing an `Audit`. Load [references/schemas-and-compiler.md](references/schemas-and-compiler.md) before emitting `.agents/ui/tokens.dtcg.json`, `.agents/ui/design-system.json`, or running `scripts/ds-sync.mjs`. Human design rationale lives in [README.md](README.md) (do not load during agent execution unless the user asks for design theory).
+Give the next designer or agent enough evidence to make a screen the reference never showed. The result should explain what makes this particular design recognizable, what can change and how to check the result.
 
-## Modes, scale & target binding
+## Choose the deliverable
 
-Select all three before drafting:
+| Request | Deliver |
+| --- | --- |
+| Extract or document | Write one `DESIGN.md`. Describe the source faithfully. Separate recommendations from what the source shows. |
+| Adapt to a product | Write `DESIGN.md` for the target. Explain which source decisions carry over, which change and why. |
+| Implement the theme | Also load [theme.md](references/theme.md). Edit the project's actual theme within the requested scope. |
+| Audit or compare only | Read the source, then follow [review.md](references/review.md) and stop. Report differences and proposed fixes in chat. Keep the project read-only. |
 
-| Axis | Options | Scope / Rule |
-| --- | --- | --- |
-| **Mode** | `Greenfield` \| `Brownfield` \| `Audit` | `Greenfield`: full spec + DTCG tokens + v2 manifest + CLI apply. `Brownfield`: empirical drift audit + full spec + vertical slices (`M1..Mn`). `Audit`: gap report only (never rewrite valid sections). |
-| **Scale** | `Lite` \| `Full` | `Lite` (MVP / <8 screens): compact Theme 0 (`ref` + `sys`; `comp` minimal), 2-3 archetypes, minimal guardrails. `Full` (multi-role/tenant or 8+ screens): full 3-tier DTCG tokens, 3-5 archetypes, role matrices, full resilience + CI governance. |
-| **Target Binding** | `Web (CSS/Tailwind)` \| `Desktop (Web-hosted)` \| `Desktop/Native (Non-CSS)` | `Web`: compile W3C DTCG OKLCH tokens via `scripts/ds-sync.mjs` into Tailwind v4 `@theme inline` + shadcn/`@effectcn` CSS (never duplicate built-in semantic pairs); `L1` = headless kit (`effect/ui/kit`/Radix/Base UI) wrapped in owned `#ui/*`. `Desktop Web`: Web + desktop ergonomics (`>=32px` pointer controls or `44px` hybrid, menubar/shortcuts/titlebar safe areas). `Non-CSS`: W3C DTCG JSON + typed native structs (zero CSS vars, native presentation channels, `pt`/`dp`, OS AX/UIA/ATK). |
+Use the destination the user requested. Otherwise update the product's existing guide or create `.agents/ui/DESIGN.md` in the target project. Preserve unrelated decisions. Return the guide in chat if there is no target project or the session is read-only. A spec request alone never authorizes app edits, installs or a generated preview.
 
-## Hard invariants
+## Read the source
 
-- **Spec, tokens & manifest only:** NEVER write full application screen code or one-off visual mockups.
-- **Compiled tokens (SSOT):** NEVER hand-author `tokens.css` when `tokens.dtcg.json` is active. Author `.agents/ui/tokens.dtcg.json` (W3C DTCG 2025.10, OKLCH) and `.agents/ui/design-system.json` (v2.0), then validate and compile via `node scripts/ds-sync.mjs apply`.
-- **Mathematical contrast gate:** Every paired `background`/`foreground` token in light AND dark modes MUST pass WCAG 2.1 AA (`>=4.5:1` text, `>=3.0:1` UI controls/focus rings) verified by `ds-sync.mjs validate`.
-- **Ground truth & empirical gate:** Never invent paths, CLI flags, or symbol names; tag unverifiable items `[UNVERIFIED]`. If `Brownfield` runs without repo access, mark rollout `Draft — Blocked on Repo Audit` and emit the exact audit checklist.
-- **Theme != Role:** Light/dark mode is strictly a user/a11y preference (`OS sync` + manual toggle remapping Tier 2 tokens), NEVER a role or permission indicator. Differentiate privileged roles with a persistent structural cue (header banner/badge).
-- **Theme isolation:** A visual refresh edits `.agents/ui/tokens.dtcg.json` (`L0a`) + re-runs `ds-sync.mjs apply` with zero changes to `L3`/`L4`.
-- **Downward-only 5-layer DAG:** `L0a` (Tokens) <- `L0b` (Formatters/Glossary) <- `L1` (Primitives) <- `L2` (Patterns/Layouts) <- `L3` (Domain Blocks, rule of `>=2` consumer screens) <- `L4` (Screens/Routes). Ban raw colors, inline formatters, arbitrary `z-*`, and style escape hatches in `L4`.
-- **Executable graph contracts:** Never emit bare component filename lists. Every `L2`/`L3` block specifies `uses`, `consumers`, `slots`, `variants`, `events`, `states`, `invariants`, and `nonResponsibilities` (banning screen-specific boolean flags like `isHomePreview`).
-- **Binary clarification cap:** Stop and ask at most 4 concise questions ONLY if non-inferable blockers are missing (target platforms, frontend/styling stack, visual direction/brand inputs, role/multi-scope boundaries). State defaults for everything else in an `Assumptions` table and proceed.
+1. Identify the target product, its main task and what the user wants to borrow. Follow explicit instructions such as "only the typography" or "keep our navigation". Inspect the actual attachments, pages or frames before describing them.
+2. Load [reading-a-reference.md](references/reading-a-reference.md) for the available source type. If a requested source is inaccessible, name the missing evidence and ask for a usable capture only when it blocks the work. Never infer a site's appearance from its name or page text.
+3. For an existing project, check the active theme, available fonts, shared controls and one relevant screen. Distinguish current implementation from the desired direction. If starting without visual references, use the product's task and constraints to propose a direction and label it as a proposal.
+4. Assign each reference a job. The current app may define composition while a screenshot supplies type and a poster supplies color. State what stays unchanged. Resolve conflicts using the user's priorities. Ask only if the choice would produce substantially different systems.
 
-## Workflow
+## Extract the decisions
 
-1. **Discover ground truth:**
-   - Extract actors/roles, critical user journeys, locale/formatting rules, brand inputs, and multi-tenant/regulatory invariants.
-   - **Brownfield inspection (empirical):** Quantify (1) dependency manifest, (2) token/theme entrypoints, (3) route tree & `#ui/*` primitives, and (4) Quantitative Drift Snapshot (raw hex/arbitrary colors, raw Tailwind palette classes outside `L0a`, duplicate formatters, fragmented overlays, style escape hatches in `L4`). Prefer running a local audit script when shell access is available.
-2. **Clarify blockers (at most 1 turn, max 4 questions)** if any of the 4 non-inferable blockers is missing.
-3. **Author artifacts** following [references/contracts-and-governance.md](references/contracts-and-governance.md) and [references/schemas-and-compiler.md](references/schemas-and-compiler.md):
-   - `.agents/ui/tokens.dtcg.json` — W3C DTCG 2025.10 3-tier tokens (`ref`, `sys` with light + dark modes in OKLCH, `comp`).
-   - `.agents/ui/design-system.json` — v2.0 agentic manifest (paths, `install` adapter config, primitives, glossary, `multiScope`, archetypes, graph `contracts`, `governance`).
-   - `.agents/ui/SPEC.md` (or chat spec) — human-readable narrative spec covering sections 1–7 below.
-4. **Validate & sync (when shell is available):**
-   - Run `node scripts/ds-sync.mjs validate --ds .agents/ui/design-system.json` (must exit `0` with zero contrast/schema/graph errors).
-   - Run `node scripts/ds-sync.mjs apply --ds .agents/ui/design-system.json [--emit-registry]` to compile `tokens.css`, idempotently link `globals.css`, and optionally emit shadcn `registry:theme` JSON.
-5. **Run Self-Audit** and fix every defect before emitting.
+Start with the whole frame. Describe where the eye lands, what connects neighboring elements and where the composition deliberately breaks its own pattern. Then inspect details.
 
-## Output contract
+- Identify the few choices whose removal would make the reference unrecognizable. Name the visible evidence for each. Include distinctive absences when they matter, such as rows separated only by space.
+- Turn consequential observations into reusable rules. Say where each applies and identify any exception you can support. For example, "Align the photos to the outside edge. Keep their captions on the text grid. Only the cover title crosses the margin."
+- Distinguish **observed**, **estimated** and **proposed** decisions where you state them. Group items with the same evidence together. Attribute user descriptions to the user. Record exact values when available and usable approximations when necessary.
+- Separate recurring design from incidental content, one-off art direction and browser chrome. Preserve intentional irregularities. Avoid imposing a preferred palette, spacing scale, component kit or page structure.
+- Resolve at least one design problem absent from the source. Choose a longer title, narrower layout, selected state or new page that tests an important rule. Explain what gives way first.
 
-- **`Greenfield` / `Brownfield` deliverables:**
-  1. `.agents/ui/tokens.dtcg.json` (W3C DTCG 2025.10, OKLCH, light + dark)
-  2. `.agents/ui/design-system.json` (v2.0 agentic manifest)
-  3. Narrative spec sections (`.agents/ui/SPEC.md`):
-     - `1. Context, Mode, Target Binding & Assumptions` (+ Drift Snapshot or `Draft — Blocked on Repo Audit` checklist)
-     - `2. Theme 0 Visual Direction & 3-Tier Tokens` (stance, color budget, closed glossary table)
-     - `3. 5-Layer DAG & Composition Rules` (headless/native mapping + spacing/escape-hatch bans + framework state/slot rules)
-     - `4. Window Classes, Navigation & Screen Archetypes` (+ Role Matrix if multi-role; + desktop shortcuts/window bounds if Desktop)
-     - `5. Component Contracts (L2 & L3)` (graph contract cards + minimal slot/prop/Message type snippets)
-     - `6. Resilience, Feedback, Forms & Accessibility` (5 core states + production edge states including Long-running & Timeout/Reconciling)
-     - `7. Rollout Plan, Mechanical Governance & Validation Gate`
-  4. Sync verification output (`ds-sync.mjs validate` / `apply` JSON summary, or exact runnable command if no shell).
-- **`Audit` section order:** `Executive Verdict` -> `Gap Matrix (Severity | Area | Missing/Broken Contract | Concrete Fix)` -> `Priority Remediation Sequence`.
+## Write the guide
 
-## Self-audit
+Put the most distinctive rules first. Use the sections below where they answer a real question. Load [example.md](references/example.md) for a worked example if the handoff risks becoming vague or too long.
 
-- [ ] `ds-sync.mjs validate` passes (or exact DTCG + v2 schema + WCAG AA contrast pairs verified) with zero errors.
-- [ ] Target Binding matches actual stack (Web compiles `@theme inline` + shadcn vars without duplicating built-in pairs; Non-CSS emits zero CSS assumptions).
-- [ ] Theme 0 defines visual stance, contrast pairs, interactive states, closed layering ladder, and decouples light/dark mode from roles.
-- [ ] Every role and critical journey maps to an archetype and `L3` contract (`consumers >= 2`, zero orphan `uses` refs).
-- [ ] High-stakes workflows specify long-running progress and idempotent timeout reconciliation.
-- [ ] Visual theme refresh touches `.agents/ui/tokens.dtcg.json` (`L0a`) only, zero `L3`/`L4` changes.
-- [ ] Brownfield rollout includes empirical drift counts or explicit `Draft — Blocked on Repo Audit` checklist.
-- [ ] Governance pairs automated lint/type/contrast/viewport checks with real-user comprehension and keyboard/screen-reader validation.
+| Section | What the next person needs |
+| --- | --- |
+| Direction and sources | The user's task, the first thing people should notice and what must survive a redesign. Identify the source of each decision by frame, region or view and state where it applies. |
+| Layout and rhythm | Major proportions, alignment lines, margins, spacing relationships, content density and reading order. When space runs out, what changes first and what must remain visible? |
+| Type, color and materials | Text roles with usable metrics and fallbacks, functional color pairs, boundaries, shape, depth, artwork, image crops and icon treatment. Explain where each applies. |
+| Recurring patterns | For each important pattern, describe its parts, emphasis, dimensions, behavior, variations and misuse. Link existing code or examples when verified. Keep one-off compositions local. |
+| Interaction and access | Relevant state changes, keyboard focus, non-color cues, motion and legibility. State any departure needed to make the reference usable. |
+| Example and checks | One representative screen or region, a second use case and observable criteria for comparing the result. List consequential unknowns. |
+
+Keep the guide short enough to read before a UI task. Link to real components for their APIs. Cite existing theme tokens by name and use. For missing or changed roles, give working values and identify any proposed replacements. Avoid a second inventory of unchanged values.
+
+## Verify the handoff
+
+Apply the guide to the second use case without inventing a new visual direction. If two incompatible designs still fit the instructions, add the missing constraint. Cut rules that make no difference to either case. For a narrow request, keep both examples within scope. A typography guide could compare a short heading with a long translated one.
+
+When a rendered target exists, follow [review.md](references/review.md) and compare it with the source at matching sizes. For a new project, identify the first screen to build and review before parallel implementation. Leave screen construction to the UI task.
+
+Return the guide path or audit, the decisions that matter most, what you actually verified and any unresolved approximations. A written comparison alone cannot verify rendered fidelity or accessibility.

@@ -40,12 +40,12 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
 ## Protocol
 
 1. **Inspect & clarify:**
-   - Read applicable `AGENTS.md`, package scripts, relevant code, tests, schemas, contracts, and `.agents/ui/design-system.json` + `.agents/ui/tokens.dtcg.json` if present.
+   - Read applicable `AGENTS.md`, package scripts, relevant code, tests, schemas and contracts. For UI work, read the product's `DESIGN.md` if present, usually `.agents/ui/DESIGN.md`. Check the active theme, shared controls and a representative view against it.
    - For local read-only library mirrors (e.g., `repos/{{lib}}/`), verify their version against package manifests and search explicitly with `rg -n --no-ignore {{pattern}} {{mirror-path}}` (default `rg` skips gitignored mirrors).
    - Ask at most one brief, numbered clarification round ONLY for blocking product decisions or non-discoverable context; log minor defaults under `Assumptions`.
 2. **Slice the DAG:**
    - **Topology & parallelism:** Sort topologically. Add `needs` whenever a task consumes another's output (including generated artifacts; note what resolves after the producer finishes) or touches the same file. Independent parallel tasks MUST have strictly disjoint `files`, imports, and checks.
-   - **UI Design System layering:** When `.agents/ui/design-system.json` + `tokens.dtcg.json` apply and compiled tokens (`install.generatedTokensFile`, `install.cssEntry`, optional `install.registryThemeOut`) or required `L1` primitives (`install.uiAddCommand`) are missing or stale, schedule a foundational `L0`/`L1` setup task first (invoking `ds-sync.mjs apply` inside the task, never inside read-only `check`), include all generated outputs in its `files`, and order downstream `L2`/`L3`/`L4` tasks along the DAG and contract `uses` edges.
+   - **Shared UI:** Reuse a verified example when one exists. For a new visual direction across screens, schedule the theme and shared controls needed for one representative view first. Include a rendered comparison with the reference in that view's acceptance criteria. Make related screens depend on the reviewed example. Name proposed shared APIs in the producing task and cite its files in downstream `Read first`. Keep a guide-only request free of implementation tasks.
    - **Pioneer -> Fan-out:** When introducing a new adapter, stateful/generic API family, or test harness without an existing example, schedule one representative module + focused test first, make siblings depend on it, and cite its output in downstream `Read first`.
    - **Scope & coalescing:** Separate unrelated complex behaviors even in `<=5` files; target `<=300` changed lines where practical. Merge consecutive passes on the same `>250`-line file unless a checkpoint matters. Avoid throwaway shims (migrate callers in-task when `<=8` files, or bundle contract + server + callers). Batch uniform mechanical sweeps and test migrations once the pattern is established.
    - **Acceptance & security:** Write non-empty, observable `acceptance` criteria and edge cases per task. Set `"security": true` for auth, payments, crypto, migrations, and other security-sensitive changes.
@@ -67,7 +67,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
    - `Conventions`: 1–3 lines from `AGENTS.md`, package manager, and test/typecheck rules.
    - `Mirrors`: Verified read-only library mirror paths (`{{pkg}}@{{ver}} -> repos/{{lib}}`), or `None`.
    - `API & Anchor Digest`: `<=40` lines of verified signatures, imports, and symbol line ranges, or `None`.
-   - When `.agents/ui/design-system.json` applies to UI work, run verified local scripts when available (`ds-sync.mjs validate` for `tokens.dtcg.json` contrast/schema/graph verification; `ui-ds.mjs prefix`/`slice`/`audit` for prefix, slices, and static checks) or derive deterministically from the JSON. Place compact shared UI rules in `API & Anchor Digest` (NEVER dump raw `tokens.dtcg.json` into worker prompts) and only each task's archetype + `L2`/`L3` graph contracts (`uses`, `slots`, `variants`, `events`, `states`) inside that card's `Upstream contracts` (never leak sibling contracts). Use only read-only `ds-sync.mjs validate` or `ui-ds.mjs audit` in manifest `check`/`finalCheck` when verified locally.
+   - For UI work, include shared visual decisions and the verified theme path, if present, in `API & Anchor Digest`. In each UI card's `Upstream contracts`, identify what to borrow from each source and what stays unchanged. Cite the relevant guide section, example and component exports where available. Give observable checks such as matching title alignment at the reference width. If workers lack a reference, include the relevant observations and mark what still needs visual review.
 3. **Execution manifest JSON:** Unique `id` and task `id`s matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`. Single-line imperative `title` (reused for `per-task` commit messages).
 
 ```json
@@ -96,7 +96,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
 Task ID: {{T1}}
 Orientation (context only): {{1 firewall-safe sentence}}
 Objective & acceptance criteria: {{outcomes, edge cases, and closed export clause if public API}}
-Upstream contracts: {{verified exports, types, paths, UI archetype/block slice, or None}}
+Upstream contracts: {{verified exports, types, paths, relevant UI decisions, or None}}
 Read first: {{exact paths, path:start-end slices, or path (symbol) for >250 lines}}
 Allowed write-set: ["{{exact-path}}"]
 Do not touch: {{explicit boundary or None}}

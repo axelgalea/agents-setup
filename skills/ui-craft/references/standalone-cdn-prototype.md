@@ -5,14 +5,15 @@
 - Emit a single self-contained `.html` file with zero build step.
 - **Interactive visual preview (MANDATORY when available):** Whenever the active host provides an interactive web preview/canvas, render the prototype immediately so the user can inspect it visually alongside the full self-contained `.html` code.
 - In CLI/repo hosts without an inline preview canvas, write the `.html` file and remind the user to serve it via a local static server (`npx serve .` or `python3 -m http.server`) if browser `file://` CORS blocks ES modules.
-- If a `design-system.json` handoff is present, inject the compiled CSS from `node scripts/ds-sync.mjs cdn --ds .agents/ui/design-system.json` into `<style type="text/tailwindcss">` instead of using fallback tokens.
+- Read the project's `DESIGN.md` and active CSS when available. Follow the user's reference for the requested visual choices. Use the sample styles below only for choices left open.
+- Carry the relevant semantic variables, fonts and mode selector into the prototype. Replace unavailable local imports with permitted assets or suitable font fallbacks.
 
 ## 2. JS-Mode Gotchas
 
 - **Plain ESM JS only:** Zero TypeScript type annotations and zero JSX.
 - **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances.
 - **Omit `undefined` keys:** Never pass `{ key: undefined }` inside kit option objects in plain JS; conditionally include optional keys or spread `{}` instead.
-- **Tokens & viewport:** Define semantic tokens in `<style type="text/tailwindcss">` + `@theme inline` (OKLCH preferred), support `data-mode="light"` / `data-mode="dark"` with synced `color-scheme`, and use `min-h-dvh` on `<body>`.
+- Map semantic variables with `@theme inline` and use `min-h-dvh` on the body. When adapting the theme, keep the root selector, dark variables, `color-scheme` and `@custom-variant dark` in sync. Confirm that `dark:` utilities change with the selected mode.
 
 ## 3. Runnable Boilerplate
 
@@ -25,6 +26,8 @@
     <title>{{Prototype Title}}</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
+      @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
       :root {
         color-scheme: light;
         --background: oklch(0.985 0.002 247);
@@ -87,7 +90,7 @@
   <body class="min-h-dvh bg-background text-foreground antialiased">
     <div id="app"></div>
     <script type="module">
-      import { Schema } from "effect"
+      import { Effect, Layer, Schema } from "effect"
       import { UiSchema } from "effect/ui"
       import { BrowserHost, Html } from "effect/ui/html"
       import { twMerge } from "tailwind-merge"
@@ -122,7 +125,7 @@
           )
       })
 
-      BrowserHost.mount(document.getElementById("app"), App)
+      Effect.runFork(Layer.launch(BrowserHost.mount(App, {}, document.getElementById("app"))))
     </script>
   </body>
 </html>

@@ -1,74 +1,47 @@
-# Visual Craft, Layout, Tables, Accessibility & Motion
+# Visual decisions and layout
 
-## 1. Visual Hierarchy, 3-Tier Tokens & Dark Mode
+## Honor the reference
 
-- **Hierarchy & spacing:** Quiet secondary chrome instead of making primaries louder; differentiate levels with `>=2` of weight, contrast, and size. Enforce `innerPadding < siblingGap < sectionGap` on a single spacing scale.
-- **3-tier token discipline:**
-  - `Tier 1 (ref.*)`: Raw palette, type, spacing, radii, curves; never referenced directly in `L1-L4`.
-  - `Tier 2 (sys.*)`: Semantic tokens remapped by theme/mode (`canvas`/`background`, `surface`/`card`, `raised`, `overlay`, `muted`, `border`, `input`, `brand`/`primary`, `destructive`, `success`, `warning` with paired foregrounds).
-  - `Tier 3 (comp.*)`: Structural contracts (row min-height, header height, hit-target min, density presets).
-- **4 surface tiers:** `Canvas -> Surface -> Raised -> Overlay`. Separate layers with luminance shifts and whitespace before borders; never nest cards inside cards.
-- **Closed layering ladder:** Use semantic tokens inside `isolation: isolate` (`base`, `sticky`, `dropdown`, `overlay`, `modal`, `toast`); zero arbitrary `z-[9999]` or stray `z-50`.
-- **Action ladder:** Max 1 primary CTA per viewport/section (`solid -> outline/muted -> ghost`). Keep destructive triggers quiet until confirmation. Label actions `Verb + Object` (`"Delete project"`, `"Save invoice"`, never `"OK"`, `"Submit"`, `"Confirm"`).
-- **Dark mode & contrast:** Use the repo's dark-mode selector (`data-mode="dark"` / `.dark`) and sync `color-scheme`. Express dark elevation via lighter surfaces + `1px` translucent highlights instead of heavy shadows. Tint text/borders toward surface hue on status pills/banners. Meet WCAG AA (`4.5:1` text, `3:1` UI controls); never encode status by color alone.
+Use the user's reference and the product's design guide to decide the composition. Treat the examples below as defaults for unresolved choices. If the reference uses bright color, unusual alignment, overlapping imagery or a single uninterrupted list, preserve the purpose of that choice.
 
-## 2. Typography, Copy & Iconography
+- Start with the relative widths, main alignment lines and content visible before scrolling. Compare the rendered silhouette before adjusting decorative details.
+- Use differences in scale, weight, spacing and tone to signal importance. Preserve deliberate quiet areas. Keep gaps inside a group smaller than the distance to the next group unless the reference uses another grouping cue.
+- Keep raw theme values in the existing theme source. Prefer semantic roles for shared decisions. Add a component-specific value only when it must change independently. Keep stacking order explicit through named levels such as `dropdown`, `overlay`, `modal` and `toast`.
+- Give each decision a clear primary action when one exists. For read-only views, let the content lead. Use a specific label such as "Save invoice" or "Delete project".
+- Keep the theme selector, Tailwind's `dark` variant and `color-scheme` in sync. Check normal text at 4.5:1, large text and essential non-text cues at 3:1 against their actual backgrounds. Use text, shape or an icon to reinforce status.
 
-- Size in `rem`, max 2-3 weights.
-- Tight display (`line-height: 1.05-1.2`, `text-wrap: balance`); airy body (`line-height: 1.5-1.6`, `45-75ch`, `text-wrap: pretty`).
-- Use real typographic punctuation in user-facing UI copy: curly quotes (`“ ”`), em-dash (`—`), and real ellipsis (`…`).
-- Drop self-evident labels (dates, emails, currencies). Keep all `Intl` formatting, status-to-tone maps, and canonical domain copy in `L0b` formatters/glossary; never duplicate inline in `L4` or put UI copy inside domain packages.
-- **Geometry & icons:** Enforce concentric radii (`r_in = max(0, r_out - padding)`), one icon family with consistent stroke weight, `currentColor`, and `aria-hidden="true"` when paired with visible text.
+## Typography, images and icons
 
-## 3. Containers, Window Classes & Responsive Layout
+- Check the rendered face and line breaks. When substituting fonts, match width, x-height and contrast. Prefer `rem` for scalable text. For long-form reading without a reference, try a measure of 45 to 75 characters and a line height around 1.5.
+- Share `Intl` formatters, status mappings and domain terms across views. Keep labels that disambiguate dates, units or actions.
+- Match image aspect ratio, subject position and treatment. Reserve space while images load. Decide which part of the image can be cropped on smaller screens.
+- Use a consistent icon family and stroke weight, `currentColor` and `aria-hidden="true"` for decorative icons beside a visible label.
 
-- **Lightest kit container wins:** `Inline edit -> Popover -> Sheet/Drawer -> Dialog -> Typed Route`. Never stack modals (swap `Dialog` body via a single tagged enum) and never hardcode URLs a typed route can print.
-- **Window classes:**
-  - `Compact (<=640px / 390px baseline)`: Bottom nav or `Sheet` for navigation; bottom sheet for overlays; transform layouts (wide tables -> stacked rows or pinned-first-column scroll; master/detail -> stacked views/routes); never squish.
-  - `Medium (~768px)`: Nav rail or collapsible sidebar; centered `Dialog` or side `Sheet`.
-  - `Expanded (>=1280px)`: Persistent sidebar/menubar; side `Sheet`/inspector; desktop keyboard shortcuts when applicable.
-- **Layout invariants:**
-  - `scrollWidth <= clientWidth` (never hide overflow bugs with global `overflow-x: hidden`).
-  - `min-h-dvh` (never `100vh` or `min-h-screen`).
-  - `min-w-0` on flex/grid children containing truncating text or scrollable regions.
-  - `@container` queries on portable widgets.
-  - Explicit `aspect-ratio` + `object-cover` + image fallbacks (zero CLS).
-  - `ScrollArea` or `scrollbar-gutter: stable` to prevent layout shift.
-  - `overscroll-behavior: contain` on overlays and drawers.
-  - `env(safe-area-inset-*)` + `VirtualKeyboard` awareness on mobile fixed bars.
-  - Logical CSS properties (`ms`/`me`/`ps`/`pe`) + `DirectionProvider` when RTL applies.
-  - Tolerate `200%` text zoom without clipped controls or overlapping text.
+## Containers and responsive layout
 
-## 4. Data-Dense Views & Tables
+Resize until the first collision. Decide what has to stay visible for the task. For example, keep the amount column in a reconciliation table and move secondary actions into a menu before reducing the text size.
 
-- Left-align text and pills; right-align numbers with `tabular-nums`; `whitespace-nowrap` on dates/pills; right-align row actions.
-- Sticky `thead`; accessible reveal (tooltip/popover/expand) on truncated cells.
-- Removable filter chips + explicit `"Clear filters"` action.
-- Use `VirtualList` / `VirtualGrid` for large datasets.
-- Persist filters, sort, active tab, and pagination in the URL (Web) or window session (Desktop).
-- Verify all **4 data shapes**: empty, sparse (1-2 rows), dense (full viewport + scroll), and extreme unbroken strings (long IDs, emails, URLs).
+- Change the navigation when it competes with content. A sidebar can collapse to a rail or a menu. A list and detail panel can become two views with a clear way back.
+- Keep short edits near the item. Use a sheet or dialog when the task needs more space or focus. Avoid stacked dialogs. Use typed routes for destinations.
+- Use `min-h-dvh` for full-height layouts and `min-w-0` for flexible children. Consider container queries for components that appear in several widths.
+- Check for unintended page overflow. Wide tables can scroll inside a labeled region. Never hide clipped content with a global overflow rule.
+- Keep scrollbars stable and contain overscroll in drawers. Account for safe areas, the software keyboard and writing direction. Test at 200% text zoom.
 
-## 5. Accessibility, Input & Motion
+## Data views and tables
 
-- Native `<button>` and `<a href>` only; set `rel="noopener"` on `target="_blank"`.
-- Delegate ARIA roles, roving `tabindex`, focus traps, LIFO `Escape`, and focus restoration to `effect/ui/kit`.
-- Hit targets: `>=44x44px` (`>=8px` gap) for touch/hybrid; `>=32px` minimum for pointer-only desktop toolbars.
-- Add `touch-action: manipulation` on interactive controls; preserve clear `:focus-visible` outlines.
-- `aria-label` on icon-only buttons; `aria-live="polite"` on dynamic counts, filter totals, and toasts.
-- Zero hover-only actions; gate decorative hover styles behind `@media (hover: hover)`.
-- **Motion:** `0-100ms` toggles/tabs/selection; `120-180ms` popovers/menus; `180-240ms` sheets/dialogs. Animate `transform`/`opacity` only, keep transitions interruptible, and honor `prefers-reduced-motion`.
+- Align comparable amounts to the right with tabular digits. Keep headers aligned with values. Give keyboard and touch users access to any truncated text.
+- Keep headers visible in long tables. For large datasets, check whether `VirtualList` or `VirtualGrid` would help.
+- Make active filters visible and easy to clear. Preserve shareable filters, sort, tabs and pagination in the URL when appropriate.
+- Try empty, sparse and dense data as well as long identifiers, emails or URLs.
 
-## 6. Anti-Slop Kill List
+## Accessibility, input and motion
 
-Never ship:
+- Use buttons for actions and links for destinations. Set `rel="noopener"` on links that open a new tab.
+- Give icon buttons an accessible name. Use `aria-live="polite"` for feedback users would otherwise miss. Avoid announcing every intermediate change.
+- Aim for touch targets of at least 44 by 44 CSS px. A small icon can sit inside a larger button. Keep neighboring targets separate and focus outlines visible.
+- Make every action available without hover. Test keyboard navigation, Escape and focus restoration in menus and dialogs.
+- Match motion observed in the product. For a still reference, give selection immediate feedback and use short, interruptible transitions where they clarify a change. Respect `prefers-reduced-motion`.
 
-- Default purple/indigo SaaS gradients, neon glows, or fake glassmorphism
-- Hero banners inside authenticated app screens
-- Unrequested eyebrow pills, badge confetti, or emojis as UI icons
-- 3-card icon-in-circle grids or fake `01/02/03` decorative numbering
-- Nested cards or borders on every element
-- Generic CTAs (`"Submit"`, `"OK"`, `"Confirm"`, `"Click here"`)
-- Placeholders used as `<label>` replacements
-- `"N/A"` / `"None"` table filler (use `—` or omit)
-- Duplicate empty-state CTAs when the page header already exposes the primary CTA
-- Stacked modals
+## Final visual review
+
+Remove decorative elements that have no role in the reference or the task. Check especially repeated card frames, gradients, separators, status pills, introductory banners and duplicate actions. Preserve persistent form labels. Distinguish missing data from a real zero or an empty result.

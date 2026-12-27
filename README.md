@@ -47,7 +47,7 @@ cd agents-setup
 | [`swarm`](skills/swarm/SKILL.md) | Runs a Code Mode `agent()` and `llm()` swarm with parallel cheap workers and one strong synthesis pass. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`technical-docs`](skills/technical-docs/SKILL.md) | Generates, migrates, or audits technical documentation for a single module, a batch of modules, or a full software system. |
 | [`ui-craft`](skills/ui-craft/SKILL.md) | Designs, builds, and polishes production Effect UI interfaces. |
-| [`design-system-spec`](skills/design-system-spec/SKILL.md) | Architects a skinnable design system and composable UI specification with 3-tier tokens, a 5-layer dependency DAG, screen archetypes, component contracts, and governance rules. |
+| [`design-system-spec`](skills/design-system-spec/SKILL.md) | Turns screenshots, websites, design files and existing interfaces into a reusable `DESIGN.md`. Defines how new screens should look and checks them against the reference. |
 | [`effect-ui-component`](skills/effect-ui-component/SKILL.md) | Generates reusable Effect UI components, styled `effect/ui/kit` wrappers, stateful `Html.component` views with deterministic tests, and standalone HTML CDN prototypes. |
 | [`improve-skill`](skills/improve-skill/SKILL.md) | Audits, verifies, and refactors a skill proposal or existing `SKILL.md` into a compact, harness-agnostic spec with progressive disclosure, zero-trust script offloading, and a POSIX audit script. |
 | [`create-skill`](skills/create-skill/SKILL.md) | Designs, verifies, and scaffolds a harness-agnostic skill (`SKILL.md`, optional `references/`, and tested zero-dependency `scripts/`) from scratch. |
