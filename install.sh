@@ -24,7 +24,18 @@ link_skill() {
   fi
 }
 
+prune_dangling() {
+  dir=$1
+  [ -d "$dir" ] || return 0
+  for entry in "$dir"/*; do
+    if [ -L "$entry" ] && [ ! -e "$entry" ]; then
+      rm -f "$entry"
+    fi
+  done
+}
+
 mkdir -p "$AGENTS"
+prune_dangling "$AGENTS"
 
 # Link each skill in this repo into ~/.agents/skills.
 for src in "$SOURCE"/*; do
@@ -32,6 +43,14 @@ for src in "$SOURCE"/*; do
   [ -f "$src/SKILL.md" ] || continue
   name=$(basename "$src")
   link_skill "$src" "$AGENTS/$name"
+done
+
+for target_dir in \
+  "$HOME/.claude/skills" \
+  "$HOME/.codex/skills" \
+  "$HOME/.gemini/config/skills" \
+  "$HOME/.gemini/antigravity/global_skills"; do
+  prune_dangling "$target_dir"
 done
 
 # Link every global agent skill into each agent's global skills directory.

@@ -34,7 +34,7 @@ cd agents-setup
 | [`effect-review`](skills/effect-review/SKILL.md) | Reviews changed TypeScript with a read-only subagent against the code rules and the Effect references that match the change, then verifies and fixes the findings in up to two rounds. Use with `effect`. |
 | [`git-commits`](skills/git-commits/SKILL.md) | Stages, generates a commit subject from the diff when needed, commits, and pushes in one script call. |
 | [`sol-loop`](skills/sol-loop/SKILL.md) | Reviews code changes with Sol in bounded rounds. Copied from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/sol-loop) under the [MIT license](skills/sol-loop/LICENSE). |
-| [`feature-spec`](skills/feature-spec/SKILL.md) | Creates, refines, or audits feature specifications with critical user journeys, Mermaid wireflows, 5-state UI contracts, requirements, acceptance criteria, and a static spec validator. |
+| [`documentation-work`](skills/documentation-work/SKILL.md) | Writes, updates, closes, and audits code-verified change briefs, feature specs, module records, architecture overviews, ADRs, and runbooks, with a read-only Python validator. |
 | [`create-plan`](skills/create-plan/SKILL.md) | Splits a change into dependent tasks with exact file lists, acceptance criteria, checks and a worker card for each task. |
 | [`execute-plan`](skills/execute-plan/SKILL.md) | Validates an approved plan, runs independent tasks in parallel in one checkout, verifies edits and checks, and optionally commits each task. |
 | [`unslop`](skills/unslop/SKILL.md) | Removes AI writing patterns when writing, editing, reviewing, or summarizing prose. Adapted from [pstack](https://github.com/cursor/plugins/tree/b1695c2019b650ca5d4a66a6a6d805233c806d6d/pstack/skills/unslop) for automatic use, see the [MIT license](skills/unslop/LICENSE). |
@@ -45,7 +45,6 @@ cd agents-setup
 | [`catch-up`](skills/catch-up/SKILL.md) | Writes a short status summary grouped by theme, with tables or Mermaid diagrams where they read better than prose. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`pr-brief`](skills/pr-brief/SKILL.md) | Summarizes one PR or branch on one screen with a verdict, a size bar, a Mermaid change map, confidence, and risk. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`swarm`](skills/swarm/SKILL.md) | Runs a Code Mode `agent()` and `llm()` swarm with parallel cheap workers and one strong synthesis pass. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
-| [`technical-docs`](skills/technical-docs/SKILL.md) | Generates, migrates, or audits technical documentation for a single module, a batch of modules, or a full software system. |
 | [`ui-craft`](skills/ui-craft/SKILL.md) | Designs, builds, and polishes production Effect UI interfaces. |
 | [`design-system-spec`](skills/design-system-spec/SKILL.md) | Turns screenshots, websites, design files and existing interfaces into a reusable `DESIGN.md`. Defines how new screens should look and checks them against the reference. |
 | [`effect-ui-component`](skills/effect-ui-component/SKILL.md) | Generates reusable Effect UI components, styled `effect/ui/kit` wrappers, stateful `Html.component` views with deterministic tests, and standalone HTML CDN prototypes. |
