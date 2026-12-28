@@ -6,8 +6,8 @@ layout and package ownership. Do not invoke it automatically.
 
 ## Dependencies
 
-Verify the current stable release for a new project. Pin `effect` and its
-runtime and test `@effect/*` packages to the same release. Compiler tooling such
+Use the latest stable release. Run `npm view effect version` to find it. Pin
+`effect` and its runtime and test `@effect/*` packages to that exact release. Compiler tooling such
 as `@effect/tsgo` has its own version. Check peer dependencies before choosing
 React, Vitest, or platform package versions.
 
