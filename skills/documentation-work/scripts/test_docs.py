@@ -249,20 +249,15 @@ class ValidDocuments(Base):
             text = (HERE.parent / "references" / f"{name}.md").read_text("utf-8")
             template = re.search(r"````markdown\n(.*?)````", text, re.S).group(1)
             fill = {"{{MOD}}": "ORD", "{{nn}}": "01", "{{module}}": "orders", "{{YYYY-MM-DD}}": "2026-12-28",
-                    "{{YYYY-MM-DD or unknown}}": "2026-12-28", "{{commit inspected, greenfield or unknown}}": self.a,
-                    "{{commit at which the whole scope was reviewed, or unknown}}": self.a,
-                    "{{tested, implemented, unverified or contradicted}}": "implemented",
-                    "{{commit, test path and name, or `path#Symbol`}}": "`src/orders.ts#confirmOrder`"}
+                    "{{YYYY-MM-DD or unknown}}": "2026-12-28", "{{commit, greenfield or unknown}}": self.a,
+                    "{{commit reviewed, or unknown}}": self.a,
+                    "{{label}}": "implemented",
+                    "{{commit and test, or `path#Symbol`}}": "`src/orders.ts#confirmOrder`"}
             for old, new in fill.items():
                 template = template.replace(old, new)
             template = template.replace("`path#Symbol`", "`src/orders.ts#confirmOrder`")
             self.assertIn("0 errors", self.check(re.sub(r"\{\{.*?\}\}", "text", template))[1])
             self.finds("placeholder", template)
-        sys_text = (HERE.parent / "references" / "system.md").read_text("utf-8")
-        templates = re.findall(r"````markdown\n(.*?)````", sys_text, re.S)
-        self.assertGreaterEqual(len(templates), 2)
-        for idx, tmpl in enumerate(templates):
-            self.clean(re.sub(r"\{\{.*?\}\}", "text", tmpl), f"docs/sys-{idx}.md")
 
 
 class BrokenDocuments(Base):
