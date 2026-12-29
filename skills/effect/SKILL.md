@@ -19,10 +19,6 @@ before you rely on an example. Effect marks `effect/ui` as experimental, so a
 patch release can break it. The installed version decides which APIs exist, so
 check `repos/effect` at that version when an API is not covered here.
 
-The user can explicitly invoke `effect-project` for project layout, package
-ownership, and development workflow. Do not invoke it automatically. This skill
-owns coding conventions and API guidance and works without the project skill.
-
 ## Read the reference for the task
 
 Read only the files that match the task. If a task spans several, read all of them before editing.
@@ -126,10 +122,6 @@ These rules apply to all TypeScript in the project, with or without Effect.
 ### Saving a correction
 
 When the user corrects code or states a preference that should apply beyond the current task, finish the fix first. Then draft a new rule or a change to an existing one in this section. Check that it does not repeat or contradict a rule here. Show the exact text and ask Save, Revise, or Skip with the question tool. Edit this file only after the user picks Save.
-
-### Reviewing changes
-
-Use the `effect-review` skill before you commit TypeScript, or when the user asks for a review.
 
 ## Credit
 

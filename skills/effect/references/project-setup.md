@@ -1,8 +1,7 @@
 # Project setup
 
 Read this when you set up Effect dependencies, compiler diagnostics, or package
-compilation. The user can explicitly invoke `effect-project` for application
-layout and package ownership. Do not invoke it automatically.
+compilation.
 
 ## Dependencies
 

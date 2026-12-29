@@ -31,10 +31,7 @@ Each skill bundles its own `scripts/` and `references/` inside its folder, so `n
 | Skill | Description |
 | --- | --- |
 | [`effect`](skills/effect/SKILL.md) | Coding conventions and API patterns for Effect v4, including services, schemas, SQL models, layers, RPC, tests, HTTP, and React state with Effect Atom, plus the code rules for all TypeScript in a project. Adapted from Kit Langton's work, see [NOTICE](skills/effect/NOTICE.md). |
-| [`effect-project`](skills/effect-project/SKILL.md) | Project structure, package boundaries, feature folders, application wiring, and development workflow for CLI, server-only, and full-stack Effect projects. Invoke explicitly with `$effect-project`. Use with `effect`. |
-| [`effect-authorization`](skills/effect-authorization/SKILL.md) | Role-based authorization for Effect v4. Roles, resources and CRUD operations are Schema literals, the database stores role grants and role assignments, and every other rule is a composable policy function next to its resource. Use with `effect`. |
 | [`env-schema`](skills/env-schema/SKILL.md) | Documents environment variables in a committed `.env.schema` read by Varlock, so agents work with names and descriptions and never read real values. Replaces `.env.example` in any language. |
-| [`effect-review`](skills/effect-review/SKILL.md) | Reviews changed TypeScript with a read-only subagent against the code rules and the Effect references that match the change, then verifies and fixes the findings in up to two rounds. Use with `effect`. |
 | [`sol-loop`](skills/sol-loop/SKILL.md) | Reviews code changes with Sol in bounded rounds. Copied from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/sol-loop) under the [MIT license](skills/sol-loop/LICENSE). |
 | [`documentation-work`](skills/documentation-work/SKILL.md) | Writes, updates, closes, and audits code-verified change briefs, feature specs, module records, architecture overviews, ADRs, and runbooks, with a read-only Python validator. |
 | [`create-plan`](skills/create-plan/SKILL.md) | Splits a change into dependent tasks with exact file lists, acceptance criteria, checks and a worker card for each task. |
@@ -49,9 +46,5 @@ Each skill bundles its own `scripts/` and `references/` inside its folder, so `n
 | [`ui-craft`](skills/ui-craft/SKILL.md) | Designs, builds, and polishes production Effect UI components, views, wrappers, and standalone HTML CDN prototypes with Tailwind v4, `effectcn`, and deterministic tests. |
 | [`design-system-spec`](skills/design-system-spec/SKILL.md) | Turns screenshots, websites, design files and existing interfaces into a reusable `DESIGN.md`. Defines how new screens should look and checks them against the reference. |
 | [`skill-forge`](skills/skill-forge/SKILL.md) | Designs, audits, verifies, and refactors a harness-agnostic skill from scratch or from an existing skill. |
-
-Install both skills to use the project conventions. `effect-project` reads the
-coding and API references in `effect`. Install `effect` alone if you only want
-the coding guidance.
 
 Created in [T3 Code](https://t3.codes).
