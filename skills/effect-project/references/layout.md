@@ -104,7 +104,7 @@ reference. Keep an example feature small enough that the next feature can
 follow its contract, handler, atoms, and tests.
 
 Use per-worktree data paths and configurable ports when development must
-support concurrent worktrees. Put configuration keys in `.env.example`. Read
+support concurrent worktrees. Put configuration keys in `.env.schema`. Read
 them through the Effect skill's configuration patterns.
 
 Reuse existing logs and traces for debugging. RPC and service spans need an

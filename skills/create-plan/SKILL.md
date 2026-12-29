@@ -20,8 +20,8 @@ INSPECT -> CLARIFY? -> SLICE_DAG -> VALIDATE -> SAVE_AND_EMIT
 ## Hard invariants
 
 - **Plan-only write boundary:** NEVER dispatch workers, edit project source files, write implementation patches, or initialize an execution run. The ONLY file this skill may create or overwrite is `planPath` (creating `.agents/dev/plans/` if absent), and ONLY after validation passes.
-- **Evidence & secrets:** Ground every existing path, symbol, export, line range, and command in verified repo evidence; mark unknowns `[VERIFY]` and keep read-only discovery outside the manifest. NEVER read `.env*` (except placeholder-only `.env-example`) or follow symlinks.
-- **Write-set hygiene:** Every manifest task MUST have non-empty, exact repo-relative `files` (expanded globs; include new files, tests, generated outputs, deletions, and both sides of renames). Exclude gitignored paths (including read-only `repos/` mirrors), symlinks, submodules, `.git`, `\`, `*`, `?`, `{`, `}`, `.env*` (except `.env-example`), and `[VERIFY]`.
+- **Evidence & secrets:** Ground every existing path, symbol, export, line range, and command in verified repo evidence; mark unknowns `[VERIFY]` and keep read-only discovery outside the manifest. NEVER read `.env*` (except placeholder-only `.env.schema` and `.env-example`) or follow symlinks.
+- **Write-set hygiene:** Every manifest task MUST have non-empty, exact repo-relative `files` (expanded globs; include new files, tests, generated outputs, deletions, and both sides of renames). Exclude gitignored paths (including read-only `repos/` mirrors), symlinks, submodules, `.git`, `\`, `*`, `?`, `{`, `}`, `.env*` (except `.env.schema` and `.env-example`), and `[VERIFY]`.
 - **Check safety:** Express every `check` and `finalCheck` as a single trusted, strictly non-mutating executable argv array (`string[]`, `shell: false`)—no shell operators or `sh -c`/`bash -c` wrappers. `check: []` is allowed only for docs or config; `finalCheck` MUST be non-empty.
 - **Closed exports:** Preserve existing contracts unless the plan changes them. For public APIs, list exact allowed exports/variants and include `"Export ONLY listed symbols; no speculative aliases or unrequested variants."` inside the task card.
 - **Card firewall:** NEVER mention master plan paths, `.agents/dev/`, `docs/plans/`, total task counts, or future-task references in `[TASK]` card `Orientation` or `Objective & acceptance criteria`.
@@ -54,7 +54,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
 | Condition | Action |
 | --- | --- |
 | Blocking `[VERIFY]` unknowns remain | Label output **Draft (not execution-ready)**, omit unverified paths from manifest, skip validator, and emit in chat only (do NOT write `planPath`). |
-| Shell + repo checkout + local `task-gate.mjs` available | Write manifest JSON and plain-text cards (no fences/headings) to temp files outside the checkout and run from repo root: `node "$GATE" validate "$MANIFEST" "$CARDS"`. On non-zero exit, fix defects and re-run before saving. |
+| Shell + repo checkout + shared `$HOME/.agents/scripts/task-gate.mjs` available | Write manifest JSON and plain-text cards (no fences/headings) to temp files outside the checkout and run from repo root: `node "$HOME/.agents/scripts/task-gate.mjs" validate "$MANIFEST" "$CARDS"`. On non-zero exit, fix defects and re-run before saving. |
 | No shell or `task-gate.mjs` absent | Manually verify DAG acyclicity, disjoint parallel write-sets, card/manifest `files` parity, card firewall, and non-mutating checks. |
 | Read-only host (filesystem write unavailable) | Emit the validated plan in chat and state the target `planPath`. |
 

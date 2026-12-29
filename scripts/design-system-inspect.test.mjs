@@ -6,7 +6,7 @@ import path from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
-const HELPER = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "inspect.js"), "utf8").trim()
+const HELPER = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "design-system-inspect.js"), "utf8").trim()
 const SANDBOX_RE = /sandbox\/linux|credentials\.cc|CLONE_NEWUSER|Function not implemented|Operation not permitted/i
 
 const UNKNOWN = [
@@ -93,14 +93,14 @@ pre.textContent = encodeURIComponent(JSON.stringify({ result, before, after }));
 document.body.appendChild(pre);
 </script></body></html>`
 
-test("inspect.js is a single parenthesized JS function expression", () => {
+test("design-system-inspect.js is a single parenthesized JS function expression", () => {
   assert.ok(HELPER.startsWith("(") && HELPER.endsWith(")"))
   const fn = new Function(`return ${HELPER}`)()
   assert.equal(typeof fn, "function")
   assert.equal(fn.length, 1)
 })
 
-test("inspect.js headless Chromium fixture suite", (t) => {
+test("design-system-inspect.js headless Chromium fixture suite", (t) => {
   const chromeBin = findChrome()
   if (!chromeBin) return t.skip("Chromium binary not found in PATH or CHROME")
 

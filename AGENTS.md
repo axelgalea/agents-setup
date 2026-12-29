@@ -30,6 +30,18 @@ rg "export const catchTag" repos/effect/packages/effect/src
 
 The coding rules are in the "Code rules" section of the `effect` skill. Load that skill before you write or edit TypeScript, even in code that does not import Effect.
 
+## Environment variables
+
+Each package that reads environment variables documents them in a committed `.env.schema` read by [Varlock](https://varlock.dev). It replaces `.env.example` in every language.
+
+- Read and edit only `.env.schema`. Never read or write any other `.env*` file, and never run a command that prints real values.
+- Update `.env.schema` in the same change that adds, renames or removes a variable.
+- Load the `env-schema` skill before you create or change one.
+
+## Deterministic work
+
+Do not spend model tokens on deterministic work. When a task needs checks, parsing, counting, validation, Git inspection, file inspection, formatting, or state transitions, put that logic in a reusable script under `scripts/` and run it. Skills invoke shared scripts at `$HOME/.agents/scripts/` and do not embed shell logic or repeat the same steps in reasoning. Add tests for scripts that parse input or branch. Use model tokens for judgment, synthesis, and work that cannot be tested.
+
 ## Scope
 
 Before you add complexity for an unlikely race condition or security edge case, tell the user the concrete failure, how likely it is, and what the fix costs in complexity. Wait for their answer. Do not expand scope on your own for theoretical robustness.

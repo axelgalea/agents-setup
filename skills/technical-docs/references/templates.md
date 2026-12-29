@@ -108,7 +108,7 @@ Include header with reviewed commit SHA, date, exact included/excluded scope, an
 - **Product and domain overview:** Purpose, roles, main workflows, module links.
 - **Security and data boundaries:** Session/auth lifecycle, public vs private surface, secret variable names (never values), third-party data map, compliance controls.
 - **Reliability and operations (SRE):** Dependency failure matrix, backup/restore, alerting hooks, scaling limits.
-- **Interfaces and deployment:** Env catalog (from `.env.example` / config loaders), build/migrate/deploy/rollback, external contracts.
+- **Interfaces and deployment:** Env catalog (from `.env.schema` / config loaders), build/migrate/deploy/rollback, external contracts.
 - **Testing and change lifecycle:** Test pyramid, commands by package, prerequisites, CI/PR checks, doc-update triggers.
 - **Developer onboarding:** Prerequisites, local setup, package graph, how to add an endpoint/module/migration, common pitfalls.
 
@@ -178,7 +178,7 @@ Text equivalent: Authenticated users submit commands over HTTP to the target mod
 ### Three-tier Mermaid validation (never install project dependencies)
 
 1. **Tier 1 (Drafting):** Apply syntax rules above while writing.
-2. **Tier 2 (Automated static gate, always run):** Executed pre-review by `scripts/check-doc.mjs`.
+2. **Tier 2 (Automated static gate, always run):** Executed pre-review by `$HOME/.agents/scripts/check-doc.mjs`.
 3. **Tier 3 (Opportunistic renderer):** Run repo `docs:check` or local `mmdc` only if already in `PATH` or explicitly requested (if using `mmdc`, run in `/tmp` and clean up). Report honestly in handover which tier ran.
 
 ### ADRs (global sequential `NNNN-short-slug.md` in repo decisions dir)

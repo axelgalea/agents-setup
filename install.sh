@@ -34,6 +34,16 @@ for src in "$SOURCE"/*; do
   link_skill "$src" "$AGENTS/$name"
 done
 
+# Link shared deterministic scripts so installed skills can invoke them.
+if [ -d "$ROOT/scripts" ]; then
+  if [ -L "$HOME/.agents/scripts" ] || [ ! -e "$HOME/.agents/scripts" ]; then
+    ln -sfn "$ROOT/scripts" "$HOME/.agents/scripts"
+  else
+    echo "Error: $HOME/.agents/scripts exists and is not a symlink" >&2
+    exit 1
+  fi
+fi
+
 # Link every global agent skill into each agent's global skills directory.
 for src in "$AGENTS"/*; do
   [ -d "$src" ] || continue

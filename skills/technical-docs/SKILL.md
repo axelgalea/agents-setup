@@ -20,7 +20,7 @@ Produce verified technical documentation using `execute-plan` as the sole execut
 3. **Certainty labels:** `Implemented` (verified at recorded commit), `Verified by executed tests` (command, date, scope, counts from `$SCRATCH/test-run.txt`), `Proposed` (not implemented), `Pending confirmation` (unprovable from repo). Finding a test file never proves tests passed.
 4. **Approval gates.** Never edit application code for discovered bugs (record failure mode, likelihood, and fix cost instead), and never delete legacy specs, commit, or push without explicit user approval.
 5. **Target language.** Write docs in the repo's detected language.
-6. **Static gate (`<STATIC_GATE>`):** `node <skill-dir>/scripts/check-doc.mjs <doc-path> --repo <repo-root>` (append `--shorthand prefix=base` if used), chained with repo `fmt`, `lint`, or `docs:check` if configured, plus `mmdc` only if already in `PATH` or requested. Never install packages.
+6. **Static gate (`<STATIC_GATE>`):** `node "$HOME/.agents/scripts/check-doc.mjs" <doc-path> --repo <repo-root>` (append `--shorthand prefix=base` if used), chained with repo `fmt`, `lint`, or `docs:check` if configured, plus `mmdc` only if already in `PATH` or requested. Never install packages.
 
 ## Phase 0. Discovery
 

@@ -7,24 +7,26 @@ description: "Walk the user through a single PR or branch on one screen: verdict
 
 One PR per message. The reviewer should know what it does, how big it is and where it lands in ten seconds, before reading any detail.
 
-## Gather (never guess)
+## Gather with the shared script
 
-Suggested reruns are not proof the tests passed. Inspect the branch directly:
+Run from the repository root:
 
 ```sh
-B=$(git merge-base origin/main HEAD)
-git log --oneline $B..HEAD          # every commit must belong to this PR
-git diff --numstat $B HEAD          # bucket by top folder under src/, plus tests, docs/scripts, config
+node "$HOME/.agents/scripts/pr-brief.mjs"
 ```
 
-Before writing the brief, check that the commit list holds only this PR's work. Stray commits, such as unreviewed visible work riding along or already-shipped commits from an old base, are a blocker. Say so on the first line and stop.
+The script prints one JSON object. Exit 1 means `ok` is false and `blocker` contains `code` and `message`; print that message on the first line and stop. The script discovers the current branch, remote, default branch, merge base, PR or MR URL through `gh` or `glab`, commits from `mergeBase..HEAD`, and `git diff --numstat` entries with buckets `app`, `tests`, `docs`, `config`, and `other`.
+
+Use `diff.buckets` for the size bar and table, `diff.entries` for the change map, `commits` for the commit check, and `prUrl` for the link. If `prUrl` is null, write `no PR URL found` and name the branch. Do not guess values outside the script output.
+
+Before writing the brief, check that `commits` contains only this PR's work. Stray commits, such as unreviewed visible work riding along or already-shipped commits from an old base, are a blocker. Say so on the first line and stop.
 
 ## Format
 
 ```
 ### <PR title in plain words> · <branch> · <status: ready / in review / needs you>
 
-**PR:** [#12345](https://github.com/<owner>/<repo>/pull/12345) · preview link if there is one
+**PR:** [<PR/MR title or #id>](<PR/MR URL>) · preview link if there is one
 
 **What changes for people:** one sentence.
 **Ask:** ship / review the video / pick an option. -> My pick: ...
@@ -47,7 +49,7 @@ Before writing the brief, check that the commit list holds only this PR's work. 
 
 ## Rules
 
-- Always link the PR as a full clickable URL on the line under the heading, plus a preview link if one exists. Never just "#12345".
+- Link the PR or merge request as a full clickable URL on the line under the heading, plus a preview link if one exists. Never just "#12345" and never assume GitHub. If no PR or MR URL exists, write `no PR URL found` and name the branch.
 - Plain words first. Use file names only in the table and the diagram.
 - The size bar is real-code vs tests vs docs. Focus on how much of it is app code.
 - Put **Confidence** and **Risk** on their own separate lines so both stand out immediately.

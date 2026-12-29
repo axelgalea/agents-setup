@@ -26,4 +26,4 @@ Hand the guide to someone who has never seen the reference and ask them to desig
 
 `DESIGN.md` works with any stack. In this repository, `create-plan` schedules a first view for review before fanning out sibling screens, and `ui-craft` reads it for Effect UI projects. Guide extraction works on its own.
 
-To test the browser inspector from the skill directory, run `node --test scripts/inspect.test.mjs`. The test uses a local HTML fixture and a temporary Chromium profile. If no browser is available, check which tests were skipped.
+To test the browser inspector from the repository root, run `node --test scripts/design-system-inspect.test.mjs`. The test uses a local HTML fixture and a temporary Chromium profile. If no browser is available, check which tests were skipped.

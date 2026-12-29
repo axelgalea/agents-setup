@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Run locally with: node --test execute-plan/scripts/task-gate.test.mjs
+// Run locally with: node --test scripts/task-gate.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -96,7 +96,7 @@ test('validate: checks external manifest + cards without mutating .git/execute-p
         id: 'T2',
         title: 'Create dynamic route and env example',
         needs: [],
-        files: ['src/routes/[id]/page.js', '.env-example'],
+        files: ['src/routes/[id]/page.js', '.env-example', '.env.schema'],
         acceptance: ['route added'],
         check: [],
         security: false
@@ -115,7 +115,7 @@ test('validate: checks external manifest + cards without mutating .git/execute-p
   const mp = writePlan(plan)
   const cp = writeCards([
     makeCard('T1', ['src/a.js']),
-    makeCard('T2', ['src/routes/[id]/page.js', '.env-example']),
+    makeCard('T2', ['src/routes/[id]/page.js', '.env-example', '.env.schema']),
     makeCard('T3', ['src/old.js'])
   ].join('\n\n'))
 

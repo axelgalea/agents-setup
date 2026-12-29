@@ -4,7 +4,7 @@ Use this when an authorized page is open and the browser can evaluate a JavaScri
 
 1. Inspect the page visually first. Choose a few elements that explain its layout: the content container, a heading, a body line, one repeated item and a control are useful candidates. For a foreground measurement, choose the element directly styling the text.
 2. Inspect the DOM for selectors that match those elements. Use simple structural selectors without personal data. Verify which element each selector matches.
-3. Read [inspect.js](../scripts/inspect.js) from this skill. Pass the function expression to the browser's page evaluation tool with one argument, an array such as `["main", "main h1", "article p", "nav a"]`. If the tool accepts only a single expression, append the array in parentheses directly after the function expression. Run it in the rendered page.
+3. Read `$HOME/.agents/scripts/design-system-inspect.js`. Pass the function expression to the browser's page evaluation tool with one argument, an array such as `["main", "main h1", "article p", "nav a"]`. If the tool accepts only a single expression, append the array in parentheses directly after the function expression. Run it in the rendered page.
 4. Compare the first matching element for each selector with the screenshot. Recheck the selector if the element is missing, hidden or ambiguous. After fonts settle, measure the same roles at another width or state when available.
 5. Keep the few measurements that explain a decision. For instance, compare the left edges of an image caption and heading, or divide the sidebar width by the container width. Use CSS pixels for page geometry. Account for viewport scale, cropping and scroll position when comparing against an image.
 

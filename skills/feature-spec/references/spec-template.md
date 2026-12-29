@@ -284,7 +284,7 @@ State "No external integrations required" if purely internal; otherwise specify:
 ## E. Audit Report Format (Audit Mode Only)
 
 When auditing an existing specification without editing it, output:
-1. **Static Validator Result:** Exact output of `scripts/check-spec.js`.
+1. **Static Validator Result:** Exact output of `$HOME/.agents/scripts/check-spec.js`.
 2. **Prioritized Findings:** `F<n> [Blocker|Important|Minor] <Section / ID>: <Issue> | Fix: <Concrete change>`.
 3. **Readiness Verdict:** `READY FOR SIGN-OFF` (zero Blocker/Important findings) or `CHANGES REQUIRED`.
 

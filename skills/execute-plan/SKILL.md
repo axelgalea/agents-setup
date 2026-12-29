@@ -17,7 +17,7 @@ SETUP -> COALESCE -> VALIDATE -> INIT -> WAVE_LOOP* -> FINAL -> REVIEW? -> HANDO
 | `parallel` | `1`, `2`, `3`, `4` | `2` |
 | `final_review` | `auto`, `always`, `skip` | `auto` |
 
-- Resolve `GATE` to the absolute path of [scripts/task-gate.mjs](scripts/task-gate.mjs) beside this skill (never inside the target repo's `scripts/`). Run all `node "$GATE"` commands from the repo root (Node 20+, Git, non-sparse checkout, one run per checkout).
+- Resolve `GATE` to `$HOME/.agents/scripts/task-gate.mjs`, or `scripts/task-gate.mjs` when running from the skills repository. Never resolve it inside the target repo's `scripts/`. Run all `node "$GATE"` commands from the repo root (Node 20+, Git, non-sparse checkout, one run per checkout).
 - Run state, snapshots, and lock live privately under `git rev-parse --git-path execute-plan/RUN_ID` (never tracked, never edit project `.gitignore`).
 - Load [references/worker-card.md](references/worker-card.md) once before wave 1. Load [references/escalation.md](references/escalation.md) on demand for retries, `CONTRADICTION`, `429`, `OUT_OF_SCOPE`, `pause`, or `restore`.
 
@@ -27,7 +27,7 @@ SETUP -> COALESCE -> VALIDATE -> INIT -> WAVE_LOOP* -> FINAL -> REVIEW? -> HANDO
 - **Firewall:** NEVER send workers the master plan, future tasks, or total task counts. Send ONLY `[STATIC PREFIX]`, `[TASK]`, and explicit upstream contracts.
 - **Fresh async workers:** Start a fresh worker per task, retry, escalation, and review. Dispatch asynchronously; NEVER send follow-up turns or poll status. Caps: `<=3 scout`, `1 review`, `<=parallel` disjoint builders. Wait until all writers finish before running `verify` or `settle`.
 - **Git & check authority:** Workers NEVER run Git write commands (`add`/`commit`/`push`/`reset`/`checkout`/`stash`). Orchestrator NEVER runs `git add -A`, `git stash`, or `git reset`. Builders may run a single isolated read-only check (`Local check`) to self-heal compile/test typos unless marked `Orchestrator-only`; `verify` ALWAYS re-runs authoritative checks sequentially (`shell: false`) after writers stop.
-- **Environment & symlink privacy:** NEVER read, search, diff, back up, or target `.env*` files except exact `.env-example` containing placeholders. NEVER follow symlinks. Leave project ignore rules and outside dirty files untouched.
+- **Environment & symlink privacy:** NEVER read, search, diff, back up, or target `.env*` files except exact `.env.schema` and `.env-example` containing placeholders. NEVER follow symlinks. Leave project ignore rules and outside dirty files untouched.
 
 ## Tiers
 

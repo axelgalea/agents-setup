@@ -38,10 +38,10 @@ Read `references/spec-template.md` (via skill resource reader or local path rela
 ## 4. Validation and Handover
 
 1. Ensure parent directories exist (`mkdir -p`) and write the specification file.
-2. When a shell tool and `node` are available, locate `scripts/check-spec.js` relative to this `SKILL.md` and run:
+2. When a shell tool and `node` are available, run the shared validator:
 
    ```sh
-   node <skill-dir>/scripts/check-spec.js <target-doc-path>
+   node "$HOME/.agents/scripts/check-spec.js" <target-doc-path>
    ```
 
    Fix all reported errors (max 2 fix iterations) before finishing. If shell or `node` is unavailable, self-audit against `references/spec-template.md` Section F.

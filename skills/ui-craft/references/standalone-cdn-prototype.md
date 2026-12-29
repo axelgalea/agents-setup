@@ -13,6 +13,7 @@
 - **Plain ESM JS only:** Zero TypeScript type annotations and zero JSX.
 - **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances.
 - **Omit `undefined` keys:** Never pass `{ key: undefined }` inside kit option objects in plain JS; conditionally include optional keys or spread `{}` instead.
+- **Mount correctly:** `BrowserHost.mount(Component, props, container)` takes `(component, props, container)` (not `(container, component)`) and returns a lazy `Layer`. Calling `BrowserHost.mount(...)` alone leaves `#app` blank. Always import `Effect` and `Layer` from `"effect"` and run `Layer.launch(BrowserHost.mount(App, {}, container)).pipe(Effect.runFork)`. Include a lightweight error fallback on `#app` so CDN, CORS or runtime failures never leave a silent blank screen.
 - Map semantic variables with `@theme inline` and use `min-h-dvh` on the body. When adapting the theme, keep the root selector, dark variables, `color-scheme` and `@custom-variant dark` in sync. Confirm that `dark:` utilities change with the selected mode.
 
 ## 3. Runnable Boilerplate
@@ -89,6 +90,19 @@
   </head>
   <body class="min-h-dvh bg-background text-foreground antialiased">
     <div id="app"></div>
+    <script>
+      const showBootError = (err) => {
+        const root = document.getElementById("app")
+        if (!root || root.childElementCount > 0) return
+        root.innerHTML =
+          '<pre style="margin:24px;padding:16px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font:12px/1.5 monospace;white-space:pre-wrap;border-radius:8px;">' +
+          "Effect UI mount error:\n" +
+          String(err && err.stack ? err.stack : err) +
+          "</pre>"
+      }
+      window.addEventListener("error", (e) => showBootError(e.error || e.message))
+      window.addEventListener("unhandledrejection", (e) => showBootError(e.reason))
+    </script>
     <script type="module">
       import { Effect, Layer, Schema } from "effect"
       import { UiSchema } from "effect/ui"

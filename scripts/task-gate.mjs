@@ -16,7 +16,7 @@ const equal = (x, y) => JSON.stringify(x) === JSON.stringify(y)
 const unique = (a) => [...new Set(a)]
 const emit = (value) => process.stdout.write(JSON.stringify(value, null, 2) + '\n')
 const exists = (p) => fs.lstatSync(p, { throwIfNoEntry: false })
-const sensitive = (p) => p.split('/').some((x) => /^\.env/i.test(x) && x !== '.env-example')
+const sensitive = (p) => p.split('/').some((x) => /^\.env/i.test(x) && x !== '.env-example' && x !== '.env.schema')
 const list = (x) => x.split('\0').filter(Boolean)
 const validId = (x) => typeof x === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(x)
 const asArgv = (v, allowEmpty = false) =>
