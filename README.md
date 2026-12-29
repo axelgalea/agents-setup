@@ -45,6 +45,7 @@ cd agents-setup
 | [`catch-up`](skills/catch-up/SKILL.md) | Writes a short status summary grouped by theme, with tables or Mermaid diagrams where they read better than prose. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`pr-brief`](skills/pr-brief/SKILL.md) | Summarizes one PR or branch on one screen with a verdict, a size bar, a Mermaid change map, confidence, and risk. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
 | [`swarm`](skills/swarm/SKILL.md) | Runs a Code Mode `agent()` and `llm()` swarm with parallel cheap workers and one strong synthesis pass. Copied from [Kit Langton's skills](https://skills.kitlangton.com/). |
+| [`state-of-the-art`](skills/state-of-the-art/SKILL.md) | Sends N parallel web searchers across papers, code, blogs and forums, has one strong model turn the findings into ranked ideas, and tests the best ones with prototypes. A read-only Node script checks the reports and citations. |
 | [`ui-craft`](skills/ui-craft/SKILL.md) | Designs, builds, and polishes production Effect UI interfaces. |
 | [`design-system-spec`](skills/design-system-spec/SKILL.md) | Turns screenshots, websites, design files and existing interfaces into a reusable `DESIGN.md`. Defines how new screens should look and checks them against the reference. |
 | [`effect-ui-component`](skills/effect-ui-component/SKILL.md) | Generates reusable Effect UI components, styled `effect/ui/kit` wrappers, stateful `Html.component` views with deterministic tests, and standalone HTML CDN prototypes. |
