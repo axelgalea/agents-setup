@@ -4,9 +4,11 @@
   docs.py check DOC          validate a brief, a record or any other Markdown document
   docs.py ids [MOD]          list used rule IDs, including deleted ones, and the next free ID
   docs.py affected RECORD    list the rules to recheck after the code changed
+  docs.py scope PATH...      list a module's files, tests, related docs and the split for parallel readers
+  docs.py notes DIR          check the notes that parallel readers wrote, and merge them
 
 Options: --repo PATH (default .), --prefix RN, --target REV (affected only, default HEAD),
---text (readable output). Results are JSON on stdout by default. Errors go to stderr.
+--lanes N (scope only, 0 turns the split off), --text (readable output). Results are JSON on stdout by default. Errors go to stderr.
 Exit codes: 0 nothing to do, 1 findings, 2 could not run.
 
 A clean result proves that the document is well formed. It does not prove that it is true.
@@ -783,6 +785,191 @@ def show_ids(repo, mod, prefix, as_json=True):
     return 1 if gaps else 0
 
 
+# ---------------------------------------------------------------- scope and notes
+
+# Below this size one agent reads the module faster than it can brief readers and wait for them.
+FAN_OUT_LINES = 4000
+LANE_LINES = 3000
+MAX_LANES = 4
+TEST_NAME = re.compile(r"(?:^|[._-])(?:tests?|specs?)(?=[._-]|$)", re.I)
+TEST_FOLDER = re.compile(r"(?:^|/)(?:__tests__|tests?|specs?)/", re.I)
+LOCK_FILES = {"package-lock.json", "pnpm-lock.yaml", "npm-shrinkwrap.json", "composer.lock"}
+RISKS = ("money", "access", "data", "contract", "migration")
+KINDS = RISKS + ("flow", "other")
+NOTE_KEYS = ("claim", "kind", "source", "quote", "test", "asserts", "gap")
+
+
+def is_env_file(rel):
+    name = Path(rel).name.lower()
+    return name.startswith(".env") and name not in (".env.schema", ".env-example")
+
+
+def is_test(rel):
+    return bool(TEST_FOLDER.search(rel) or TEST_NAME.search(Path(rel).stem))
+
+
+def subject_of(rel):
+    """Return the name that a source file and its test share: `orders` for `test_orders.py`."""
+    return TEST_NAME.sub("", Path(rel).stem).strip("._-").lower()
+
+
+def in_repo(repo, raw):
+    """Return the path relative to the repository, or None when it is outside."""
+    path = Path(raw).resolve()
+    if path != repo.root and repo.root not in path.parents:
+        return None
+    return path.relative_to(repo.root).as_posix()
+
+
+def scope(repo, raw_paths, lanes=None):
+    folders = []
+    for raw in raw_paths:
+        rel = in_repo(repo, raw)
+        if rel is None or not Path(raw).exists():
+            raise SystemExit2(f"not a path in this repository: {raw}")
+        folders.append(rel)
+
+    def inside(rel):
+        return any(f == "." or rel == f or rel.startswith(f + "/") for f in folders)
+
+    everything = [f for f in repo.files() if not is_env_file(f) and not (repo.root / f).is_symlink()]
+    code = [f for f in everything if Path(f).name not in LOCK_FILES
+            and (Path(f).suffix.lower() in CODE_EXTS or Path(f).name == ".env.schema")
+            and Path(f).suffix.lower() not in (".md", ".markdown", ".mdx")]
+    names = {subject_of(f) for f in code if inside(f) and not is_test(f)}
+    chosen = [f for f in code if inside(f) or (is_test(f) and subject_of(f) in names)]
+    lines, unread = {}, []
+    for f in chosen:
+        text = repo.read(f)
+        if text:
+            lines[f] = text.count("\n") + 1
+        elif (repo.root / f).is_file() and (repo.root / f).stat().st_size:
+            unread.append(f)
+    if not lines:
+        raise SystemExit2("no readable source files in that scope")
+    docs = []
+    for f in everything:
+        if not f.endswith((".md", ".markdown")):
+            continue
+        doc = Doc(repo.read(f), "RN")
+        if inside(f) or matching(cited_paths(enumerate(doc.lines)), set(lines)):
+            docs.append({"path": f, "type": doc.get("type"), "status": doc.get("status")})
+    dirty = repo.uncommitted() if repo.has_git else set()
+    total = sum(lines.values())
+    print(json.dumps({
+        "command": "scope",
+        "commit": repo.commit("HEAD"),
+        "uncommitted": sorted(dirty & set(lines)),
+        "lines": total,
+        "files": [{"path": f, "lines": n, "test": is_test(f)} for f, n in sorted(lines.items())],
+        "unreadable": unread,
+        "docs": docs,
+        "lanes": split(lines, lanes) if (total > FAN_OUT_LINES if lanes is None else lanes) else [],
+    }, indent=1))
+    return 0
+
+
+def split(lines, wanted=None):
+    """Group files into `wanted` lanes, or at most MAX_LANES, of similar size. A test stays with the file it tests."""
+    units, homes = {}, {}
+    for f in sorted(lines, key=lambda f: (is_test(f), f)):
+        home = homes.get(subject_of(f)) if is_test(f) else None
+        if not is_test(f):
+            homes.setdefault(subject_of(f), f)
+        units.setdefault(home or f, []).append(f)
+    total = sum(lines.values())
+    count = min(wanted or min(MAX_LANES, -(-total // LANE_LINES)), len(units))
+    groups, done = [[] for _ in range(count)], 0
+    for home in sorted(units):  # neighbours in the tree stay together
+        size = sum(lines[f] for f in units[home])
+        groups[min(count - 1, int((done + size / 2) * count / total))] += units[home]
+        done += size
+    groups = [g for g in groups if g]
+    return [{"id": f"L{i}", "lines": sum(lines[f] for f in g), "files": g} for i, g in enumerate(groups, 1)]
+
+
+def squeeze(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def note_errors(repo, note):
+    if not isinstance(note, dict):
+        return ["is not an object"]
+    missing = [k for k in NOTE_KEYS if not isinstance(note.get(k), str) or not note[k].strip()]
+    if missing:
+        return [f"needs text in {', '.join(missing)}. Write `none` when there is nothing"]
+    found = []
+    if note["kind"] not in KINDS:
+        found.append(f"kind must be one of {', '.join(KINDS)}")
+    if any(p.search(" ".join(note[k] for k in NOTE_KEYS)) for p in SECRETS.values()):
+        return ["contains a possible secret, so it was withheld"]
+    pairs = [("source", "quote")] + ([("test", "asserts")] if note["test"] != "none" else [])
+    for where, words in pairs:
+        rel, _, symbol = note[where].partition("#")
+        file = (repo.root / rel).resolve()
+        if repo.root not in file.parents or not file.is_file() or is_env_file(file.name):
+            found.append(f"{where}: {rel} is not a readable file in this repository")
+            continue
+        if where == "source":
+            report = Report()
+            check_citation(repo, note[where], None, report)
+            found += [f"source: {message}" for kind, _, message, _ in report.items if kind == "error"]
+            if not symbol:
+                found.append("source needs `path#Symbol`")
+        quote = squeeze(note[words])
+        if len(quote) < 12:
+            found.append(f"{words} is too short to prove anything. Copy the whole statement")
+        elif quote not in squeeze(repo.read(rel)):
+            found.append(f"{words} is not in {rel}")
+    return found
+
+
+def notes(repo, folder):
+    """Check every reader's notes against the code, then print the good ones in one list."""
+    def load(file):
+        if file.is_symlink() or not file.is_file():
+            raise ValueError("no such file")
+        return json.loads(file.read_text("utf-8"))
+
+    try:
+        lanes = load(folder / "scope.json")["lanes"]
+        plan = {lane["id"]: lane["files"] for lane in lanes}
+    except (ValueError, KeyError, TypeError) as problem:
+        raise SystemExit2(f"cannot read the lanes in {folder / 'scope.json'}: {problem}")
+    good, errors, gaps = [], {}, {}
+    for lane, files in plan.items():
+        try:
+            report = load(folder / f"{lane}.json")
+            if not isinstance(report, dict) or not isinstance(report.get("notes"), list):
+                raise ValueError("needs an object with a `notes` list")
+            read = report.get("read")
+            if not isinstance(read, list) or not all(isinstance(f, str) for f in read):
+                raise ValueError("needs a `read` list of paths")
+        except ValueError as problem:
+            errors[lane] = [str(problem)]
+            gaps[lane] = files
+            continue
+        for number, note in enumerate(report["notes"], 1):
+            problems = note_errors(repo, note)
+            if problems:
+                errors.setdefault(lane, []).extend(f"note {number}: {p}" for p in problems)
+            else:
+                good.append({"lane": lane, **{k: note[k] for k in NOTE_KEYS}})
+        missed = sorted(set(files) - set(read))
+        if missed:
+            gaps[lane] = missed
+    good.sort(key=lambda n: (KINDS.index(n["kind"]), n["source"]))
+    print(json.dumps({
+        "command": "notes",
+        "ok": not errors and not gaps,
+        "errors": errors,
+        "unread": gaps,
+        "read_yourself": sorted({n["source"] for n in good if n["kind"] in RISKS}),
+        "notes": good,
+    }, indent=1, ensure_ascii=False))
+    return 1 if errors or gaps else 0
+
+
 # ---------------------------------------------------------------- affected
 
 def affected(repo, path, target, prefix, as_json=True):
@@ -870,19 +1057,33 @@ class SystemExit2(Exception):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("check", "ids", "affected"))
-    parser.add_argument("subject", nargs="?")
+    parser.add_argument("command", choices=("check", "ids", "affected", "scope", "notes"))
+    parser.add_argument("subjects", nargs="*", metavar="subject")
     parser.add_argument("--repo", default=".")
     parser.add_argument("--prefix", default="RN")
     parser.add_argument("--target", default="HEAD")
+    parser.add_argument("--lanes", type=int)
     parser.add_argument("--text", action="store_false", dest="as_json")
     args = parser.parse_args()
+    args.subject = args.subjects[0] if args.subjects else None
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
         if not re.fullmatch(r"[A-Z][A-Z0-9]*", args.prefix):
             raise SystemExit2("--prefix must be capital letters")
         repo = Repo(args.repo)
+        if args.command == "scope":
+            if not args.subjects:
+                raise SystemExit2("scope needs at least one path")
+            if args.lanes is not None and args.lanes < 0:
+                raise SystemExit2("--lanes must be 0 or more")
+            return scope(repo, args.subjects, args.lanes)
+        if len(args.subjects) > 1:
+            raise SystemExit2(f"{args.command} takes one argument")
+        if args.command == "notes":
+            if not Path(args.subject or "").is_dir() or not args.subject:
+                raise SystemExit2(f"folder not found: {args.subject}")
+            return notes(repo, Path(args.subject))
         if args.command == "ids":
             if args.subject and not re.fullmatch(MOD_RE, args.subject):
                 raise SystemExit2("the module code must be 2 to 6 uppercase letters or digits starting with a letter")
