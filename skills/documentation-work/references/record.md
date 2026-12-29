@@ -89,8 +89,6 @@ Start `Case` with the brief's case ID when one exists (`B · Retry after a lost 
 | One confirmation event | unverified | `src/orders.ts#publish` runs after the commit | A crash between both was not checked |
 ```
 
-One label for the whole rule would hide two gaps.
-
 ## Two kinds of commit
 
 - **Review commit:** the code against which a rule was read. It is `commit` for the document, or `rule_reviews` for a rule reviewed later on its own.
@@ -98,7 +96,7 @@ One label for the whole rule would hide two gaps.
 
 ## Update
 
-1. Run `docs.py affected docs/modules/module.md` (pass `--target REV` when checking against a commit other than `HEAD`). It compares each review commit with the target across the whole repository, and names the rules whose cited files changed.
+1. Run `docs.py affected docs/modules/module.md`. It names the rules whose cited files changed.
 2. Read the list of files that are not cited. Callers, policies, configuration, versions and constraints can change a rule whose own code did not change. Look there for new rules too.
 3. For each affected rule, read the code again. If it only moved, repair the citation. If behavior changed, follow Conflicts in SKILL.md. If it disappeared, look for its replacement and report the gap.
 4. Run the tests of the affected cases again. If you cannot, change `tested` to `implemented`. Leave unaffected rows alone.
@@ -109,7 +107,7 @@ One label for the whole rule would hide two gaps.
    | Everything marked `RECHECK`, and the uncited files. What says `same` needs no rereading. | Set `commit` and `reviewed`, and empty `rule_reviews` |
    | Only part of it | Leave `commit` and `reviewed`, add `RN-ORD-04: "20b743c"` under `rule_reviews`, and keep `draft` |
 
-**Why partial reviews need their own commit.** A record reviewed at A says six guests. At B the limit becomes eight and only that rule is refreshed. At C the limit returns to six. Comparing A with C shows no change, so the record would keep saying eight. Comparing B with C catches it.
+A partial review needs its own commit. Without it, a rule refreshed at B and reverted at C looks unchanged when the script compares the older commit A with C.
 
 ## Status
 

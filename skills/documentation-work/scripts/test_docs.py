@@ -595,6 +595,14 @@ class Limits(Base):
             for f in lane["files"]:
                 self.assertIn(f.replace(".test.ts", ".ts"), lane["files"])
 
+    def test_scope_lanes_can_be_chosen(self):
+        for name in "abcdef":
+            self.write(f"big/{name}.ts", "x\n" * 1000)
+        self.assertEqual(len(self.scope("big", "--lanes", "6")["lanes"]), 6)
+        self.assertEqual(self.scope("big", "--lanes", "0")["lanes"], [])
+        self.assertEqual(len(self.scope("src/orders.ts", "--lanes", "3")["lanes"]), 1)
+        self.assertEqual(self.run_docs("scope", "big", "--lanes", "-1")[0], 2)
+
     def test_scope_with_one_huge_file(self):
         self.write("big/a.ts", "x\n" * 9000)
         self.write("big/b.ts", "x\n")

@@ -73,7 +73,7 @@ updated: "{{YYYY-MM-DD}}"
 - Pick failures by risk: missing permission, invalid input, repeated or simultaneous requests, partial failure, or an external service that does not answer.
 - **Try to break each rule.** Look for an implementation that satisfies the words and betrays the intent. Add the smallest case that rules it out.
 
-Weak: "The system must handle retries correctly." Nothing in it can fail. Strong:
+"The system must handle retries correctly" cannot fail. This can:
 
 ```markdown
 ### RN-ORD-04 · Repeating a confirmation never creates a second order

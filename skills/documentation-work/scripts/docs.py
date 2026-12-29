@@ -8,7 +8,7 @@
   docs.py notes DIR          check the notes that parallel readers wrote, and merge them
 
 Options: --repo PATH (default .), --prefix RN, --target REV (affected only, default HEAD),
---text (readable output). Results are JSON on stdout by default. Errors go to stderr.
+--lanes N (scope only, 0 turns the split off), --text (readable output). Results are JSON on stdout by default. Errors go to stderr.
 Exit codes: 0 nothing to do, 1 findings, 2 could not run.
 
 A clean result proves that the document is well formed. It does not prove that it is true.
@@ -821,7 +821,7 @@ def in_repo(repo, raw):
     return path.relative_to(repo.root).as_posix()
 
 
-def scope(repo, raw_paths):
+def scope(repo, raw_paths, lanes=None):
     folders = []
     for raw in raw_paths:
         rel = in_repo(repo, raw)
@@ -864,13 +864,13 @@ def scope(repo, raw_paths):
         "files": [{"path": f, "lines": n, "test": is_test(f)} for f, n in sorted(lines.items())],
         "unreadable": unread,
         "docs": docs,
-        "lanes": split(lines) if total > FAN_OUT_LINES else [],
+        "lanes": split(lines, lanes) if (total > FAN_OUT_LINES if lanes is None else lanes) else [],
     }, indent=1))
     return 0
 
 
-def split(lines):
-    """Group files into at most MAX_LANES lanes of similar size. A test stays with the file it tests."""
+def split(lines, wanted=None):
+    """Group files into `wanted` lanes, or at most MAX_LANES, of similar size. A test stays with the file it tests."""
     units, homes = {}, {}
     for f in sorted(lines, key=lambda f: (is_test(f), f)):
         home = homes.get(subject_of(f)) if is_test(f) else None
@@ -878,7 +878,7 @@ def split(lines):
             homes.setdefault(subject_of(f), f)
         units.setdefault(home or f, []).append(f)
     total = sum(lines.values())
-    count = min(MAX_LANES, -(-total // LANE_LINES), len(units))
+    count = min(wanted or min(MAX_LANES, -(-total // LANE_LINES)), len(units))
     groups, done = [[] for _ in range(count)], 0
     for home in sorted(units):  # neighbours in the tree stay together
         size = sum(lines[f] for f in units[home])
@@ -1062,6 +1062,7 @@ def main():
     parser.add_argument("--repo", default=".")
     parser.add_argument("--prefix", default="RN")
     parser.add_argument("--target", default="HEAD")
+    parser.add_argument("--lanes", type=int)
     parser.add_argument("--text", action="store_false", dest="as_json")
     args = parser.parse_args()
     args.subject = args.subjects[0] if args.subjects else None
@@ -1074,7 +1075,9 @@ def main():
         if args.command == "scope":
             if not args.subjects:
                 raise SystemExit2("scope needs at least one path")
-            return scope(repo, args.subjects)
+            if args.lanes is not None and args.lanes < 0:
+                raise SystemExit2("--lanes must be 0 or more")
+            return scope(repo, args.subjects, args.lanes)
         if len(args.subjects) > 1:
             raise SystemExit2(f"{args.command} takes one argument")
         if args.command == "notes":

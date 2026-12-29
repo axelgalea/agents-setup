@@ -1,12 +1,14 @@
 # Role cards
 
-Replace every `{{PLACEHOLDER}}`. Keep everything above `[TASK]` identical for all workers of one role.
+Replace every `{{PLACEHOLDER}}`, and add any user override that affects the role. Keep everything above `[TASK]` identical for all workers of one role.
 
 `RUN` is a new folder outside the repository, from `mktemp -d`. Save the scope there so that `docs.py notes` can compare it with the notes:
 
 ```sh
-python3 {{SKILL_DIR}}/scripts/docs.py scope {{PATHS}} | tee {{RUN}}/scope.json
+python3 {{SKILL_DIR}}/scripts/docs.py scope {{PATHS}} --lanes {{N}} | tee {{RUN}}/scope.json
 ```
+
+Leave out `--lanes` unless the user chose a number of readers.
 
 ## Reader card
 
@@ -53,7 +55,7 @@ Role: Writer of one module record. Other writers cover the other modules.
 Repository: {{ABSOLUTE_REPO_PATH}}
 Instructions: read {{SKILL_DIR}}/SKILL.md, references/record.md and references/checks.md in one turn, and follow them in `record` mode, with these changes:
 1. Read the module yourself and start no subagents. If it is too large, cover the highest risk, set `coverage: partial` and name the rest in the limits.
-2. Edit only your document. Mention other modules by name, without a link, unless their record already exists.
+2. The user's overrides for this task: {{OVERRIDES_OR_NONE}}. Edit only your document. Mention other modules by name, without a link, unless their record already exists.
 3. Ask nothing. Put decisions in the open questions.
 4. Skip the independent review, and list the rules that need one.
 5. Finish when `docs.py check` reports no errors, or after two rounds of fixes.

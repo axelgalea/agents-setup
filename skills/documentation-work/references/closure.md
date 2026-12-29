@@ -1,6 +1,6 @@
 # Delivery and closure
 
-Closing compares what was agreed with what was delivered, case by case. Start from the brief and not from the plan or the tests, so that a dropped case cannot disappear unnoticed.
+Compare what was agreed with what was delivered, case by case. Start from the brief, not from the plan or the tests, so that no dropped case goes unnoticed.
 
 ## Status
 
