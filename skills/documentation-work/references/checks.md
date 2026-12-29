@@ -14,6 +14,8 @@ python3 {{SKILL_DIR}}/scripts/docs.py check docs/modules/orders.md
 | --- | --- |
 | `ids [MOD]` | Lists used IDs in the working tree, git history (`*.md`, `*.markdown`, `*[tT]est*`, `*[sS]pec*`) and commit messages, plus the next free ID (`[A-Z][A-Z0-9]{1,5}`). `PROVISIONAL` means history is incomplete. Run again before handover. If a deleted ID only ever lived in non-test source files, check full git history manually. |
 | `affected RECORD` | Compares each review commit against `--target REV` (default `HEAD`) across the whole repo and lists rules to recheck plus uncited changed files. |
+| `scope PATH...` | Lists code files with line counts, the tests that match them, documents that cite them, uncommitted files and the commit. Above 4,000 lines it also splits them into at most 4 `lanes`. |
+| `notes RUN` | Checks readers' notes against the code: each symbol exists, and each quote is in its file. Prints accepted notes riskiest first, plus `errors`, `unread` files and the symbols to `read_yourself`. `RUN` holds `scope.json` and one `LANE.json` per reader. |
 | `check DOC` | Validates format, links, `path#Symbol` citations, IDs, case tables, status gates, and possible secrets. Works on any Markdown file. |
 
 Options: `--repo PATH`, `--prefix RN`, `--target REV` (`affected` only), `--text` (readable output). Results are JSON on `stdout` by default, and errors go to `stderr`. Exit codes: `0` clean, `1` findings/work, `2` could not run.
@@ -41,7 +43,7 @@ A diff limited to the module's folder shows a moved file as deleted and hides ch
 | Label | Meaning |
 | --- | --- |
 | `tested` | An automated assertion for this case passed at the commit named in the row, in a run you saw or can link |
-| `implemented` | You read the code that enforces it. No qualifying test passed. |
+| `implemented` | You read the code that enforces it, or `docs.py notes` accepted a reader's quote of it. No qualifying test passed. |
 | `unverified` | Evidence is missing, ambiguous or out of reach. Say what is missing. |
 | `contradicted` | Credible evidence disagrees with the claim. Show both sides. This wins over a passing test. |
 
@@ -65,7 +67,7 @@ The script cannot judge these:
 
 ## Independent review
 
-Give one fresh read-only reviewer only the claim, its cases, the cited code and the test. Leave out your reasoning, because it invites agreement. Ask for one verdict per case, with evidence and no rewriting:
+Start one fresh read-only reviewer with the reviewer card in [cards](cards.md). It gets the claim, its cases and the paths to the code and the test. Leave out your reasoning, because it invites agreement. It returns one verdict per case:
 
 | Verdict | Then |
 | --- | --- |

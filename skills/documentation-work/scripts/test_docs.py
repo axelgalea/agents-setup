@@ -563,10 +563,90 @@ class Limits(Base):
         self.assertIn("no git repository here", self.run_docs("check", "docs/y.md", cwd=folder)[1])
         self.assertIn("PROVISIONAL", self.run_docs("ids", "ORD", cwd=folder)[1])
 
+    def scope(self, *paths):
+        code, out = self.run_docs("scope", *paths)
+        self.assertEqual(code, 0, out)
+        return json.loads(out)
+
+    def test_scope_small_module_has_no_lanes(self):
+        self.write("tests/orders.test.ts", "expect(confirmOrder('K7')).toBe('K7')\n")
+        self.write("src/.env", "TOKEN=real\n")
+        self.write("docs/x.md", self.record())
+        found = self.scope("src/orders.ts")
+        self.assertEqual([(f["path"], f["test"]) for f in found["files"]],
+                         [("src/orders.ts", False), ("tests/orders.test.ts", True)])
+        self.assertEqual(found["lanes"], [])
+        self.assertIn({"path": "docs/x.md", "type": "record", "status": "current"}, found["docs"])
+        self.assertNotIn("src/.env", json.dumps(self.scope("src")))
+        self.assertEqual(self.run_docs("scope")[0], 2)
+        self.assertEqual(self.run_docs("scope", "..")[0], 2)
+        self.assertEqual(self.run_docs("scope", "missing")[0], 2)
+
+    def test_scope_splits_a_large_module_once(self):
+        for name in "abcdefgh":
+            self.write(f"big/{name}.ts", "x\n" * 1500)
+            self.write(f"big/{name}.test.ts", "x\n" * 500)
+        found = self.scope("big")
+        self.assertEqual(len(found["lanes"]), 4)
+        placed = [f for lane in found["lanes"] for f in lane["files"]]
+        self.assertEqual(sorted(placed), [f["path"] for f in found["files"]])
+        for lane in found["lanes"]:
+            self.assertLess(lane["lines"], 6000)
+            for f in lane["files"]:
+                self.assertIn(f.replace(".test.ts", ".ts"), lane["files"])
+
+    def test_scope_with_one_huge_file(self):
+        self.write("big/a.ts", "x\n" * 9000)
+        self.write("big/b.ts", "x\n")
+        lanes = self.scope("big")["lanes"]
+        self.assertEqual(sorted(f for lane in lanes for f in lane["files"]), ["big/a.ts", "big/b.ts"])
+
+    def test_notes(self):
+        self.write("tests/orders.test.ts", "expect(confirmOrder('K7')).toBe('K7')\n")
+        run = self.root.parent / "run"
+        run.mkdir()
+        (run / "scope.json").write_text(json.dumps({"lanes": [
+            {"id": "L1", "files": ["src/orders.ts"]}, {"id": "L2", "files": ["tests/orders.test.ts"]}]}), "utf-8")
+        note = {"claim": "At most six guests", "kind": "contract", "source": "src/orders.ts#MAX_GUESTS",
+                "quote": "export const  MAX_GUESTS = 6;", "test": "tests/orders.test.ts",
+                "asserts": "expect(confirmOrder('K7')).toBe('K7')", "gap": "none"}
+
+        def run_with(read=("src/orders.ts",), **change):
+            (run / "L1.json").write_text(json.dumps({"read": list(read), "notes": [{**note, **change}]}), "utf-8")
+            code, out = self.run_docs("notes", str(run))
+            return code, json.loads(out)
+
+        code, out = run_with()
+        self.assertEqual((code, list(out["errors"]), out["unread"]), (1, ["L2"], {"L2": ["tests/orders.test.ts"]}))
+        (run / "L2.json").write_text(json.dumps({"read": ["tests/orders.test.ts"], "notes": []}), "utf-8")
+        code, out = run_with()
+        self.assertEqual((code, out["ok"], out["read_yourself"]), (0, True, ["src/orders.ts#MAX_GUESTS"]))
+        self.assertEqual(run_with(kind="flow")[1]["read_yourself"], [])
+        self.assertEqual(run_with(read=())[1]["unread"], {"L1": ["src/orders.ts"]})
+        for change, message in (
+            ({"quote": "export const MAX_GUESTS = 8;"}, "quote is not in src/orders.ts"),
+            ({"quote": "= 6;"}, "too short"),
+            ({"source": "src/orders.ts#gone"}, "does not appear"),
+            ({"source": "src/orders.ts"}, "path#Symbol"),
+            ({"source": "../x.ts#a"}, "not a readable file"),
+            ({"asserts": "expect(orders).toBe(1)"}, "asserts is not in"),
+            ({"kind": "big"}, "kind must be"),
+            ({"gap": ""}, "needs text in gap"),
+            ({"claim": "Uses AKIA" + "ABCDEFGHIJKLMNOP"}, "withheld"),
+        ):
+            with self.subTest(message=message):
+                code, out = run_with(**change)
+                self.assertEqual((code, out["notes"]), (1, []))
+                self.assertIn(message, " ".join(out["errors"]["L1"]))
+                self.assertNotIn("AKIA", json.dumps(out))
+        (run / "L1.json").write_text("{", "utf-8")
+        self.assertEqual(self.run_docs("notes", str(run))[0], 1)
+        self.assertEqual(self.run_docs("notes", str(self.root))[0], 2)
+
     def test_never_writes(self):
         self.write("docs/x.md", self.record())
         before = {p: p.stat().st_mtime_ns for p in self.root.rglob("*") if p.is_file()}
-        for args in (("check", "docs/x.md"), ("ids", "ORD"), ("affected", "docs/x.md")):
+        for args in (("check", "docs/x.md"), ("ids", "ORD"), ("affected", "docs/x.md"), ("scope", "src")):
             self.run_docs(*args)
         self.assertEqual(before, {p: p.stat().st_mtime_ns for p in self.root.rglob("*") if p.is_file()})
 
