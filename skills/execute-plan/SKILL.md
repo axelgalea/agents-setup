@@ -17,7 +17,7 @@ SETUP -> COALESCE -> VALIDATE -> INIT -> WAVE_LOOP* -> FINAL -> REVIEW? -> HANDO
 | `parallel` | `1`, `2`, `3`, `4` | `2` |
 | `final_review` | `auto`, `always`, `skip` | `auto` |
 
-- Resolve `GATE` to `$HOME/.agents/scripts/task-gate.mjs`, or `scripts/task-gate.mjs` when running from the skills repository. Never resolve it inside the target repo's `scripts/`. Run all `node "$GATE"` commands from the repo root (Node 20+, Git, non-sparse checkout, one run per checkout).
+- Resolve `GATE` to [scripts/task-gate.mjs](scripts/task-gate.mjs) beside this `SKILL.md` (`{{SKILL_DIR}}/scripts/task-gate.mjs`). Never resolve it inside the target repo's `scripts/`. Run all `node "$GATE"` commands from the repo root (Node 20+, Git, non-sparse checkout, one run per checkout).
 - Run state, snapshots, and lock live privately under `git rev-parse --git-path execute-plan/RUN_ID` (never tracked, never edit project `.gitignore`).
 - Load [references/worker-card.md](references/worker-card.md) once before wave 1. Load [references/escalation.md](references/escalation.md) on demand for retries, `CONTRADICTION`, `429`, `OUT_OF_SCOPE`, `pause`, or `restore`.
 

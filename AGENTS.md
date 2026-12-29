@@ -40,7 +40,7 @@ Each package that reads environment variables documents them in a committed `.en
 
 ## Deterministic work
 
-Do not spend model tokens on deterministic work. When a task needs checks, parsing, counting, validation, Git inspection, file inspection, formatting, or state transitions, put that logic in a reusable script under `scripts/` and run it. Skills invoke shared scripts at `$HOME/.agents/scripts/` and do not embed shell logic or repeat the same steps in reasoning. Add tests for scripts that parse input or branch. Use model tokens for judgment, synthesis, and work that cannot be tested.
+Do not spend model tokens on deterministic work. When a task needs checks, parsing, counting, validation, Git inspection, file inspection, formatting, or state transitions, put that logic in a reusable script and run it. For a skill, place its scripts in `scripts/` inside the skill folder (`skills/<name>/scripts/`) and resolve them relative to the skill directory so each skill stays self-contained for `npx skills add`. Skills do not embed shell logic or repeat deterministic steps in reasoning. Add tests for scripts that parse input or branch. Use model tokens for judgment, synthesis, and work that cannot be tested.
 
 ## Scope
 

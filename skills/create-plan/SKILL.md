@@ -54,7 +54,7 @@ Emit ONLY the semantic tier (`low`, `medium`, `high`, `frontier`) in plans; mode
 | Condition | Action |
 | --- | --- |
 | Blocking `[VERIFY]` unknowns remain | Label output **Draft (not execution-ready)**, omit unverified paths from manifest, skip validator, and emit in chat only (do NOT write `planPath`). |
-| Shell + repo checkout + shared `$HOME/.agents/scripts/task-gate.mjs` available | Write manifest JSON and plain-text cards (no fences/headings) to temp files outside the checkout and run from repo root: `node "$HOME/.agents/scripts/task-gate.mjs" validate "$MANIFEST" "$CARDS"`. On non-zero exit, fix defects and re-run before saving. |
+| Shell + repo checkout + sibling `execute-plan/scripts/task-gate.mjs` available | Write manifest JSON and plain-text cards (no fences/headings) to temp files outside the checkout and run from repo root: `node "$GATE" validate "$MANIFEST" "$CARDS"` (resolving `GATE` to the sibling `../execute-plan/scripts/task-gate.mjs` next to this skill directory). On non-zero exit, fix defects and re-run before saving. |
 | No shell or `task-gate.mjs` absent | Manually verify DAG acyclicity, disjoint parallel write-sets, card/manifest `files` parity, card firewall, and non-mutating checks. |
 | Read-only host (filesystem write unavailable) | Emit the validated plan in chat and state the target `planPath`. |
 

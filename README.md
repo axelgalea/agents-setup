@@ -22,9 +22,9 @@ cd agents-setup
 ./install.sh
 ```
 
-`install.sh` links every skill in `skills/` into `~/.agents/skills`, then links every skill in `~/.agents/skills` into `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`, and `~/.gemini/antigravity/global_skills`. It also links the shared `scripts/` directory to `~/.agents/scripts` so installed skills can invoke the same deterministic helpers. Run it again after `git pull`.
+`install.sh` links every skill in `skills/` into `~/.agents/skills`, then links every skill in `~/.agents/skills` into `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`, and `~/.gemini/antigravity/global_skills`. Run it again after `git pull`.
 
-`npx skills add` copies skill folders only. Skills that call shared deterministic helpers require the repository `scripts/` directory to be linked at `~/.agents/scripts`; use `install.sh` for the full setup.
+Each skill bundles its own `scripts/` and `references/` inside its folder, so `npx skills add` and `install.sh` both install working skills.
 
 ## Skills
 

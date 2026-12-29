@@ -27,18 +27,18 @@ leaks=$(printf '%s\n' "$body" | grep -iE '(^|[^a-zA-Z0-9_-])(claude|sonnet|opus|
 vague=$(printf '%s\n' "$body" | grep -iE '(^|[^a-zA-Z0-9_-])(investigate|look into|figure out|try to|as needed|etc\.)([^a-zA-Z0-9_-]|$)' || true)
 [ -z "$vague" ] || printf 'WARN: vague phrasing:\n%s\n' "$vague"
 
-# Verify referenced shared scripts exist and are executable
-refs=$(printf '%s\n' "$body" | grep -oE 'scripts/[A-Za-z0-9._-]+' | sort -u || true)
+# Verify referenced scripts exist and are executable
+refs=$(printf '%s\n' "$body" | grep -oE '([A-Za-z0-9._-]+/)?scripts/[A-Za-z0-9._-]+' | sort -u || true)
 for ref in $refs; do
-  name=${ref#scripts/}
-  target=""
-  for base in "$dir/scripts" "${HOME:-}/.agents/scripts" "$dir/../../scripts"; do
-    if [ -f "$base/$name" ]; then
-      target="$base/$name"
-      break
-    fi
-  done
-  if [ -z "$target" ]; then
+  case "$ref" in
+    scripts/*)
+      target="$dir/$ref"
+      ;;
+    *)
+      target="$dir/../$ref"
+      ;;
+  esac
+  if [ ! -f "$target" ]; then
     echo "WARN: missing referenced script: $ref"
   elif [ ! -x "$target" ]; then
     echo "WARN: script not executable (+x): $ref"

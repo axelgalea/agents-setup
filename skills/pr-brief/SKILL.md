@@ -7,12 +7,12 @@ description: "Walk the user through a single PR or branch on one screen: verdict
 
 One PR per message. The reviewer should know what it does, how big it is and where it lands in ten seconds, before reading any detail.
 
-## Gather with the shared script
+## Gather with the helper script
 
-Run from the repository root:
+Run from the repository root (`{{SKILL_DIR}}` is the folder containing this `SKILL.md`, not the target repo's `scripts/`):
 
 ```sh
-node "$HOME/.agents/scripts/pr-brief.mjs"
+node "{{SKILL_DIR}}/scripts/pr-brief.mjs"
 ```
 
 The script prints one JSON object. Exit 1 means `ok` is false and `blocker` contains `code` and `message`; print that message on the first line and stop. The script discovers the current branch, remote, default branch, merge base, PR or MR URL through `gh` or `glab`, commits from `mergeBase..HEAD`, and `git diff --numstat` entries with buckets `app`, `tests`, `docs`, `config`, and `other`.

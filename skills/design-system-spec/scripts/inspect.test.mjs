@@ -6,7 +6,7 @@ import path from "node:path"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
-const HELPER = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "design-system-inspect.js"), "utf8").trim()
+const HELPER = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "inspect.js"), "utf8").trim()
 const SANDBOX_RE = /sandbox\/linux|credentials\.cc|CLONE_NEWUSER|Function not implemented|Operation not permitted/i
 
 const UNKNOWN = [

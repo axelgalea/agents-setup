@@ -45,14 +45,9 @@ for src in "$SOURCE"/*; do
   link_skill "$src" "$AGENTS/$name"
 done
 
-# Link shared deterministic scripts so installed skills can invoke them.
-if [ -d "$ROOT/scripts" ]; then
-  if [ -L "$HOME/.agents/scripts" ] || [ ! -e "$HOME/.agents/scripts" ]; then
-    ln -sfn "$ROOT/scripts" "$HOME/.agents/scripts"
-  else
-    echo "Error: $HOME/.agents/scripts exists and is not a symlink" >&2
-    exit 1
-  fi
+# Clean up stale shared scripts symlink from earlier repo layouts.
+if [ -L "$HOME/.agents/scripts" ] && [ ! -e "$HOME/.agents/scripts" ]; then
+  rm -f "$HOME/.agents/scripts"
 fi
 
 for target_dir in \
