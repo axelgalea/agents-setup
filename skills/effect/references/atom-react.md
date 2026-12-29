@@ -193,4 +193,4 @@ Hooks use a default registry. Wrap the app in `<RegistryProvider>` for SSR, test
 
 ## Examples
 
-[atom-react-examples.md](atom-react-examples.md) has complete components for every pattern above. They typecheck against `effect@4.2.0` and `@effect/atom-react@4.2.0` with the settings in [project-setup.md](project-setup.md).
+[atom-react-examples.md](atom-react-examples.md) has complete components for every pattern above. They typecheck against `effect@4.2.1` and `@effect/atom-react@4.2.1` with the settings in [project-setup.md](project-setup.md).

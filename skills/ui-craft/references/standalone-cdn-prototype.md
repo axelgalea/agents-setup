@@ -11,7 +11,7 @@
 ## 2. JS-Mode Gotchas
 
 - **Plain ESM JS only:** Zero TypeScript type annotations and zero JSX.
-- **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances.
+- **Single pinned `effect` version:** Every subpath in `<script type="importmap">` (`effect`, `effect/ui`, `effect/ui/html`, `effect/ui/kit`) MUST pin the exact same `effect@X.Y.Z` version on `esm.sh` to avoid duplicate runtime instances. Pin the latest stable release. Run `npm view effect version` to find it, and replace the version in the boilerplate if it is older.
 - **Omit `undefined` keys:** Never pass `{ key: undefined }` inside kit option objects in plain JS; conditionally include optional keys or spread `{}` instead.
 - **Mount correctly:** `BrowserHost.mount(Component, props, container)` takes `(component, props, container)` (not `(container, component)`) and returns a lazy `Layer`. Calling `BrowserHost.mount(...)` alone leaves `#app` blank. Always import `Effect` and `Layer` from `"effect"` and run `Layer.launch(BrowserHost.mount(App, {}, container)).pipe(Effect.runFork)`. Include a lightweight error fallback on `#app` so CDN, CORS or runtime failures never leave a silent blank screen.
 - Map semantic variables with `@theme inline` and use `min-h-dvh` on the body. When adapting the theme, keep the root selector, dark variables, `color-scheme` and `@custom-variant dark` in sync. Confirm that `dark:` utilities change with the selected mode.

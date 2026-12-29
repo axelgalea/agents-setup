@@ -19,7 +19,7 @@ For a new family of screens, implement one representative view and compare it wi
 
 | Mode | Trigger | Output contract |
 | --- | --- | --- |
-| **Project TypeScript (default)** | Production components, wrappers, screens, refactors | Modular `.ts` files targeting `effect` v4.2+ (`effect/ui`, `effect/ui/html`, `effect/ui/kit`), Tailwind CSS v4, `tailwind-merge`, `#ui/*` and `#lib/*` imports, `strict: true` + `exactOptionalPropertyTypes: true`, plus deterministic `Story`/`Scene`/`HtmlPlay` tests for stateful units. |
+| **Project TypeScript (default)** | Production components, wrappers, screens, refactors | Modular `.ts` files targeting the latest stable `effect` release (`effect/ui`, `effect/ui/html`, `effect/ui/kit`), Tailwind CSS v4, `tailwind-merge`, `#ui/*` and `#lib/*` imports, `strict: true` + `exactOptionalPropertyTypes: true`, plus deterministic `Story`/`Scene`/`HtmlPlay` tests for stateful units. |
 | **Standalone HTML Prototype** | Visual preview, interactive mockup, or CDN demo | Single self-contained `.html` using Tailwind v4 Play CDN (`@tailwindcss/browser@4`), `<style type="text/tailwindcss">` with `effectcn` semantic tokens and `@theme inline`, a `<script type="importmap">` pinning every `effect` subpath to the exact same `esm.sh` version, plain ESM JS (no TS annotations, no JSX), and mounting via `Layer.launch(BrowserHost.mount(App, {}, container)).pipe(Effect.runFork)`. **ALWAYS render/preview it interactively** whenever the host provides a web preview/canvas, alongside the full self-contained CDN file; in CLI hosts, note local static server usage if `file://` blocks ESM. |
 
 ## Reference loading triggers
